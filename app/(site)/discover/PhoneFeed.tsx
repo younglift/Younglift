@@ -1,46 +1,56 @@
 'use client';
-// Phone For you (FIXES P9 + 13.2, docs/design/DISCOVER.md §1).
-// Up/down = next piece (snap, one per swipe; makers mixed, see getForYou). Sideways = deeper into that piece's maker: Pieces → Story → About.
-// Tap a small piece = it becomes the big piece. Tap the title = details page. Add to bag never moves you.
+// Phone For you (FIXES P9, 13.2, 13.3, 13.4, 13.8, 13.9; docs/design/DISCOVER.md §1).
+// Up/down = next piece (snap, one per swipe; makers mixed, see getForYou). Sideways = Product → "<Name>'s shop".
+// Tap the right ⅔ of the photo = next photo of this piece, left ⅓ = previous. Tap the title = details page.
+// Add to bag and Follow never move you.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { FeedItem, ForYouPiece, Maker, Product } from '@/lib/types';
-import { CATEGORY_LABEL, getReviews, markHintsSeen } from '@/lib/data';
+import type { ForYouPiece, Maker, Product } from '@/lib/types';
+import { CATEGORY_LABEL, markHintsSeen, toggleFollow } from '@/lib/data';
 import { formatEUR, formatEURExact, shipsLine } from '@/lib/format';
-import { useData } from '@/lib/useData';
-import { FollowButton, SaveButton, useAddToBag } from '@/components/u/Bits';
-import Sticker from '@/components/u/Sticker';
+import { SaveButton, useAddToBag } from '@/components/u/Bits';
 import Img from '@/components/u/Img';
 import Icon from '@/components/u/Icon';
 import s from './phone.module.css';
 
-const TABS = ['Pieces', 'Story', 'About'];  // FIXES 12.4: neutral, not every maker is a woman
+/** FIXES 13.9: the second tab is the maker's shop, named after the maker of the piece on screen. */
+const shopName = (m: Maker) => `${m.name}’s shop`;
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
 const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
-/** "pearl drop earrings, chain bracelet": what the maker makes, for the next-maker line. */
-const makes = (it: FeedItem) => it.products.slice(0, 2).map((p) => p.title.toLowerCase()).join(', ');
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouPiece[]; inBag: Set<string>; firstVisit: boolean }) {
   const feed = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const onScroll = () => { const f = feed.current; if (!f) return; const i = Math.round(f.scrollTop / f.clientHeight); if (i !== cur) setCur(i); };
-  const toMaker = (i: number) => { const f = feed.current; if (f) f.scrollTo({ top: i * f.clientHeight, behavior: reduced() ? 'auto' : 'smooth' }); };
-  // FIXES 12.2: Discover tapped in the bottom nav while already on Discover = back to the first maker, on Pieces
-  // (every mounted maker puts its panels back on Pieces, see Maker3). Reduced motion: jump without animation.
+  const toPiece = (i: number) => { const f = feed.current; if (f) f.scrollTo({ top: i * f.clientHeight, behavior: reduced() ? 'auto' : 'smooth' }); };
+  // FIXES 12.2: For you tapped in the bottom nav while already on it = back to the first piece, on Product.
   useEffect(() => {
-    const top = () => toMaker(0);
+    const top = () => toPiece(0);
     window.addEventListener('u:discover-top', top);
     return () => window.removeEventListener('u:discover-top', top);
   }, []);
+  // FIXES 13.3: no "Next" line. First visit only: 1.2s after opening the feed nudges up 48px and back, so the
+  // edge of the next piece shows. The first two screens move together; a finger stops it at once.
+  const nudge = useRef<Animation[]>([]);
+  useEffect(() => {
+    if (!firstVisit || reduced()) return;
+    const t = window.setTimeout(() => {
+      const secs = Array.from(feed.current?.children ?? []).slice(0, 2) as HTMLElement[];
+      nudge.current = secs.map((el) => el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-48px)', offset: 0.45 }, { transform: 'translateY(0)' }], { duration: 900, easing: EASE }));
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [firstVisit]);
+  const stop = () => { nudge.current.forEach((a) => a.cancel()); nudge.current = []; };
   return (
-    <div className={s.feed} ref={feed} onScroll={onScroll}>
+    <div className={s.feed} ref={feed} onScroll={onScroll} onPointerDown={stop} onTouchStart={stop}>
       {items.map((it, i) => (
-        <section key={it.pieceId} className={s.mk} aria-label={it.maker.name}>
+        <section key={it.pieceId} className={s.mk} aria-label={`${it.products[pieceIndex(it)]?.title ?? ''} by ${it.maker.name}`}>
           {Math.abs(i - cur) <= 1
-            ? <Maker3 item={it} next={items[i + 1]} inBag={inBag} active={i === cur} bounce={firstVisit && i === 0} onNext={() => toMaker(i + 1)} />
+            ? <Piece item={it} inBag={inBag} active={i === cur} hints={firstVisit && i === 0} />
             : <Img small src={it.products[pieceIndex(it)]?.images[0]} alt="" className={s.ghost} />}
         </section>
       ))}
@@ -48,61 +58,81 @@ export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouP
         <span className={`hand ${s.endTitle}`}>You’ve met everyone for now</span>
         <span className="m">New makers join every week.</span>
         <Link href="/explore" className="cta">Explore all pieces</Link>
-        <button type="button" className="sec gs" onClick={() => toMaker(0)}>Back to the top</button>
+        <button type="button" className="sec gs" onClick={() => toPiece(0)}>Back to the top</button>
       </section>
     </div>
   );
 }
 
-/** One tab row per maker (FIXES 10.1). The underline is moved by the panel scroll every frame (see Maker3). */
-function Tabs({ on, go, line, tabRefs }: { on: number; go: (i: number) => void; line: React.Ref<HTMLSpanElement>; tabRefs: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
+/** One tab row per screen (FIXES 10.1). The underline is moved by the panel scroll every frame (see Piece). */
+function Tabs({ labels, on, go, line, tabRefs }: { labels: string[]; on: number; go: (i: number) => void; line: React.Ref<HTMLSpanElement>; tabRefs: React.MutableRefObject<(HTMLButtonElement | null)[]> }) {
   return (
     <div className={s.tabs} role="tablist">
-      {TABS.map((t, i) => <button key={t} ref={(el) => { tabRefs.current[i] = el; }} type="button" role="tab" aria-selected={i === on} className={i === on ? s.tabOn : ''} onClick={() => go(i)}>{t}</button>)}
+      {labels.map((t, i) => <button key={i} ref={(el) => { tabRefs.current[i] = el; }} type="button" role="tab" aria-selected={i === on} className={i === on ? s.tabOn : ''} onClick={() => go(i)}>{t}</button>)}
       <span ref={line} className={s.tabLine} aria-hidden="true" />
     </div>
   );
 }
 
-function MakerRow({ m, onAbout }: { m: Maker; onAbout: () => void }) {
+/** "Follow" as a word after the name (Matas, FIXES 13.3, p13-follow-inline.jpg). Becomes "Following" in cream 70%.
+    Same data call as the Follow pill, so nothing else moves (10.5). */
+function FollowWord({ m }: { m: Maker }) {
+  const [on, setOn] = useState(!!m.isFollowing);
+  useEffect(() => { setOn(!!m.isFollowing); }, [m.isFollowing]);
+  return (
+    <button type="button" className={`${s.fword} ${on ? s.fwordOn : ''}`} aria-pressed={on} aria-label={on ? `Following ${m.name}` : `Follow ${m.name}`}
+      onClick={() => { setOn(!on); toggleFollow(m.id); }}>
+      <span className={s.fwordL} aria-hidden={on}>Follow</span><span className={s.fwordL} aria-hidden={!on}>Following</span>
+    </button>
+  );
+}
+
+/** Maker row above the dots: avatar 36, name Rock Salt 16 · Follow, "City · Category" under. Tap avatar/name = the shop. */
+function MakerRow({ m, onShop }: { m: Maker; onShop: () => void }) {
   return (
     <div className={s.who}>
-      <button type="button" className={s.whoBtn} onClick={onAbout} aria-label={`About ${m.name}`}>
-        <Img small src={m.portraitUrl} alt="" className={s.av40} />
-        <span className="grow minw0"><span className={`hand ${s.name17}`}>{m.name}</span><span className={s.meta12}>{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span></span>
-      </button>
-      <FollowButton m={m} className={`sec gs ${s.follow}`} />
+      <button type="button" className={s.whoAv} onClick={onShop} aria-label={shopName(m)}><Img small src={m.portraitUrl} alt="" className={s.av36} /></button>
+      <span className={s.whoText}>
+        <span className={s.whoLine}>
+          <button type="button" className={s.name16} onClick={onShop}><span className="hand">{m.name}</span></button>
+          <span className={s.dot} aria-hidden="true">·</span>
+          <FollowWord m={m} />
+        </span>
+        <span className={s.meta12}>{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span>
+      </span>
     </div>
   );
 }
 
-function Maker3({ item, next, inBag, active, bounce, onNext }: { item: ForYouPiece; next?: FeedItem; inBag: Set<string>; active: boolean; bounce: boolean; onNext: () => void }) {
+function Piece({ item, inBag, active, hints }: { item: ForYouPiece; inBag: Set<string>; active: boolean; hints: boolean }) {
   const router = useRouter();
   const add = useAddToBag();
   const lay = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(0);
-  const [sel, setSel] = useState(() => pieceIndex(item));
   const [details, setDetails] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const m = item.maker;
-  const p = item.products[Math.min(sel, item.products.length - 1)];
-  const mk = p.makerSticker;
-  const up = p.stickers?.uplift;
+  const p = item.products[pieceIndex(item)];
+  // FIXES 13.8: the photos of THIS piece (the tall hero first, made for the screen). Dots + tap left/right.
+  const photos = p.hero?.tall ? [p.hero.tall, ...p.images.slice(1)] : p.images;
+  const n = photos.length;
+  const [pic, setPic] = useState(0);
+  const [peek, setPeek] = useState(false);
+  const shown = peek && n > 1 ? 1 : pic;
+  const [loaded, setLoaded] = useState(1);   // photos are mounted once needed (current + the next one), then stay
+  useEffect(() => { if (active) setLoaded((x) => Math.max(x, Math.min(n, shown + 2))); }, [active, shown, n]);
   const added = inBag.has(p.id);
   const go = (i: number) => { const l = lay.current; if (l) l.scrollTo({ left: i * l.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); };
-  // FIXES 10.1: one continuous screen. Tabs + maker row are one fixed layer (they never move, also on About,
-  // FIXES 12.3); on every scroll frame only the tab underline glides between the tabs.
-  // FIXES 11.2 / 12.1: the scroll itself is native snap only, and nothing touches the panels or their photos while
-  // you swipe (no JS parallax, no dark overlay, no shadow): each photo moves exactly with its panel, as one sheet.
+  const labels = ['Product', shopName(m)];
+  // FIXES 10.1: the tabs are one fixed layer (they never move); on every scroll frame only the underline glides.
+  // FIXES 11.2 / 12.1: the scroll itself is native snap only, nothing touches the panels or their photos while you swipe.
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const line = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const bounceAnim = useRef<Animation | undefined>(undefined);
   const paint = () => {
     const l = lay.current; if (!l) return;
-    const w = l.clientWidth || 1; const pr = Math.max(0, Math.min(2, l.scrollLeft / w));
-    const i = Math.min(1, Math.floor(pr)), f = pr - i;
-    const a = tabRefs.current[i], b = tabRefs.current[Math.min(2, i + 1)];
+    const w = l.clientWidth || 1; const f = Math.max(0, Math.min(1, l.scrollLeft / w));
+    const a = tabRefs.current[0], b = tabRefs.current[1];
     if (a && b && line.current) {
       const x = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f, lw = a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f;
       line.current.style.transform = `translateX(${x}px)`; line.current.style.width = `${lw}px`;
@@ -110,87 +140,82 @@ function Maker3({ item, next, inBag, active, bounce, onNext }: { item: ForYouPie
   };
   const onLay = () => {
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(paint);
-    const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / l.clientWidth); if (i !== panel) { setPanel(i); if (i !== 1) setPlaying(false); }
+    const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / l.clientWidth); if (i !== panel) setPanel(i);
   };
   useEffect(() => { paint(); const r = () => paint(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); });
 
-  // FIXES 12.2: back to the top also puts this maker back on Pieces (instant: it is moving out of view anyway)
+  // FIXES 12.2: back to the top also puts this screen back on Product (instant: it is moving out of view anyway)
   useEffect(() => {
     const top = () => { const l = lay.current; if (l && l.scrollLeft) l.scrollTo({ left: 0, behavior: 'auto' }); };
     window.addEventListener('u:discover-top', top);
     return () => window.removeEventListener('u:discover-top', top);
   }, []);
 
-  // First visit only: 1.2s after Discover opens the panels bounce left so the next one peeks out. No hint text.
+  // First visit only, after the feed nudge (1.2s): the second photo peeks for 0.6s (13.8), then the panels
+  // bounce left so the shop peeks out (DISCOVER 1.3). No hint text. A finger stops both at once.
+  const timers = useRef<number[]>([]);
+  const stopHints = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; setPeek(false); bounceAnim.current?.cancel(); };
   useEffect(() => {
-    if (!bounce || reduced()) return;
-    const t = window.setTimeout(() => { bounceAnim.current = lay.current?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-64px)', offset: 0.3 }, { transform: 'translateX(0)', offset: 0.55 }, { transform: 'translateX(-18px)', offset: 0.75 }, { transform: 'translateX(0)' }], { duration: 1600, easing: 'cubic-bezier(.2,.8,.2,1)' }); markHintsSeen(); }, 1200);
-    return () => window.clearTimeout(t);
-  }, [bounce]);
+    if (!hints || reduced()) return;
+    const at = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
+    if (n > 1) { at(2400, () => setPeek(true)); at(3000, () => setPeek(false)); }
+    at(3700, () => { bounceAnim.current = lay.current?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-64px)', offset: 0.3 }, { transform: 'translateX(0)', offset: 0.55 }, { transform: 'translateX(-18px)', offset: 0.75 }, { transform: 'translateX(0)' }], { duration: 1600, easing: EASE }); markHintsSeen(); });
+    return () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hints]);
+
+  // Taps on the photo: right ⅔ = next, left ⅓ = previous, no loop. A swipe never fires a click, so taps and swipes never mix.
+  const tap = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (n < 2) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const right = e.clientX - r.left > r.width / 3;
+    setPic((k) => right ? Math.min(n - 1, k + 1) : Math.max(0, k - 1));
+  };
 
   const action = () => {
     if (p.sold || p.sizes) return router.push(`/p/${p.id}`);
     if (!added) add(p);
   };
   const label = p.sold ? 'Sold · see similar' : p.heldByOther ? 'In someone’s bag' : added ? 'In your bag' : p.sizes ? 'Choose size' : 'Add to bag';
-  const poster = m.video?.posterUrl ?? m.portraitUrl;
 
   return (
     <>
-      {/* a finger on the panels stops the first-visit bounce at once, so it never fights the swipe */}
-      <div className={s.lay} ref={lay} onScroll={onLay} onPointerDown={() => bounceAnim.current?.cancel()} onTouchStart={() => bounceAnim.current?.cancel()}>
-        {/* 1 · Pieces */}
+      <div className={s.lay} ref={lay} onScroll={onLay} onPointerDown={stopHints} onTouchStart={stopHints}>
+        {/* 1 · Product */}
         <div className={s.pan}>
-          {/* FIXES 11.1: one full-screen photo (the tall hero), its centre at the centre of the safe zone */}
-          <Img key={`h${p.id}`} src={p.hero?.tall ?? p.images[0]} eager={active} alt={`${p.title} by ${m.name}`} className={`${s.hero} ${s.swap}`} />
+          {/* FIXES 11.1: full-screen photo, its centre at the centre of the safe zone. 13.8: 200ms cross-fade between photos. */}
+          {photos.slice(0, loaded).map((u, i) => (
+            <Img key={u + i} src={u} eager={active && i === 0} alt={i === shown ? `${p.title} by ${m.name}, photo ${i + 1} of ${n}` : ''} className={`${s.hero} ${s.pic} ${i === shown ? s.picOn : ''}`} />
+          ))}
+          <div className={s.tapLayer} onClick={tap} aria-hidden="true" />
           <div className={s.shadeTop} /><div className={s.shadeBottom} />
-          {mk ? <span key={`k${p.id}`} className={`${s.stk} ${s.swap}`}><Sticker k={mk} city={m.city} width={104} tilt={6} /></span>
-            : up ? <span key={`u${p.id}`} className={`${s.stk} ${s.swap}`}><Sticker k={up} width={104} tilt={6} /></span> : null}
+          {/* FIXES 13.3: no sticker on For you for now (Matas 2026-11-27). The sticker code and data stay. */}
+          <MakerRow m={m} onShop={() => go(1)} />
+          {n > 1 ? (
+            <div className={s.dots} role="img" aria-label={`Photo ${shown + 1} of ${n}`}>
+              {photos.map((_, i) => <span key={i} className={i === shown ? s.dotOn : ''} />)}
+            </div>
+          ) : null}
           <div className={`g ${s.bar}`}>
             <button type="button" className={s.barText} onClick={() => setDetails(true)} aria-label={`${p.title}, ${formatEUR(p.priceCents)}. Details`}>
-              <span key={`t${p.id}`} className={`ptitle ${s.barTitle} ${s.swap}`}>{p.title}</span>
+              <span className={`ptitle ${s.barTitle}`}>{p.title}</span>
               <span className={s.barSub}><b>{formatEUR(p.priceCents)}</b> · Details ›</span>
             </button>
             <button type="button" className={`cta ${s.add}`} onClick={action} disabled={!!p.heldByOther && !p.sold && !added}>
               <span key={label} className="u-fade-in row gap-4">{label}{added ? <Icon name="check" size={16} /> : null}</span>
             </button>
           </div>
-          <div className={s.more}>
-            {item.products.slice(0, 4).map((x, i) => (
-              <button key={x.id} type="button" className={`${s.tb} ${i === sel ? s.tbOn : ''}`} aria-pressed={i === sel} aria-label={`${x.title}, ${formatEUR(x.priceCents)}`} onClick={() => setSel(i)}>
-                <Img small src={x.images[0]} alt="" />
-              </button>
-            ))}
-          </div>
-          {next ? (
-            <button type="button" className={s.nxt} onClick={onNext}>
-              <Icon name="arrow-down" size={14} /><span>Next:</span><span className={`hand ${s.nxtName}`}>{next.maker.name}</span><span className="m">· {makes(next)}</span>
-            </button>
-          ) : null}
         </div>
 
-        {/* 2 · Story. The photo loads as soon as this maker is current, so it is decoded before the swipe (FIXES 12.1). */}
-        <div className={s.pan}>
-          <Img src={poster} eager={active} alt={`${m.name} at work`} className={s.fill} />
-          <div className={s.shadeTop} /><div className={s.shadeStory} />
-          <button type="button" className={s.play} aria-label={playing ? 'Pause story' : 'Play story'} onClick={() => setPlaying(!playing)}><Icon name={playing ? 'pause' : 'play'} size={28} /></button>
-          <div className={s.quote}>
-            <span className="m t-meta">{m.video ? `Story · ${Math.floor(m.video.seconds / 60)}:${String(m.video.seconds % 60).padStart(2, '0')}` : 'Story'}</span>
-            <p>“{m.video?.caption ?? m.tagline}”</p>
-          </div>
-          {m.video ? <div className={s.prog}><span style={{ animationDuration: `${m.video.seconds}s`, animationPlayState: playing && panel === 1 && active ? 'running' : 'paused' }} /></div> : null}
-        </div>
-
-        {/* 3 · About: starts under the fixed maker row (FIXES 12.3: one header, no second name or Follow) */}
+        {/* 2 · <Name>'s shop (13.4). Her video on top comes with 13.6; until then the page starts with her row. */}
         <div className={`${s.pan} ${s.panDark}`}>
-          {panel === 2 || active ? <About item={item} next={next} onNext={onNext} /> : null}
-          <div className={s.aboutShade} />
+          {panel === 1 || active ? <Shop m={m} products={item.products} /> : null}
+          <div className={s.shopShade} />
         </div>
       </div>
-      {/* one fixed layer per maker: tabs + maker row never move during a sideways swipe */}
+      {/* one fixed layer per screen: the tabs never move during a sideways swipe */}
       <div className={s.top}>
-        <Tabs on={panel} go={go} line={line} tabRefs={tabRefs} />
-        <MakerRow m={m} onAbout={() => go(2)} />
+        <Tabs labels={labels} on={panel} go={go} line={line} tabRefs={tabRefs} />
       </div>
       {/* in <body>, above the bottom nav (the feed is its own stacking layer) */}
       {details ? createPortal(<Details p={p} m={m} added={added} label={label} action={action} onClose={() => setDetails(false)} />, document.body) : null}
@@ -198,45 +223,34 @@ function Maker3({ item, next, inBag, active, bounce, onNext }: { item: ForYouPie
   );
 }
 
-function About({ item, next, onNext }: { item: FeedItem; next?: FeedItem; onNext: () => void }) {
-  const m = item.maker;
-  const [reviews] = useData(() => getReviews(m.id), [m.id]);
-  const sold = useMemo(() => item.products.reduce((a, p) => a + (p.madeToOrder ? 0 : Math.max(0, p.madeCount - p.stock)), 0), [item.products]);
-  const months = m.liveAt ? Math.max(0, Math.floor((Date.now() - new Date(m.liveAt).getTime()) / (30.44 * 864e5))) : 0;
-  const since = months >= 12 ? `${Math.round(months / 12)} ${Math.round(months / 12) === 1 ? 'yr' : 'yrs'}` : months >= 1 ? `${months} mo` : 'New';
-  const r = reviews?.[0];
+/** The maker's shop (FIXES 13.4 / 13.6 row and works grid). Video, captions and the story ring follow in 13.6 / 13.7. */
+function Shop({ m, products }: { m: Maker; products: Product[] }) {
+  const [on, setOn] = useState(!!m.isFollowing);
+  useEffect(() => { setOn(!!m.isFollowing); }, [m.isFollowing]);
   return (
     <div className={s.prof} data-own-scroll>
       <div className={s.profTop} />
-      <div className={s.aboutActs}>
-        <Link href={`/messages/${m.slug}`} className="sec gs">Message</Link>
+      <div className={s.shopRow}>
+        <Img small src={m.portraitUrl} alt="" className={s.av56} />
+        <span className="grow minw0">
+          <span className={`hand ${s.name22}`}>{m.name}</span>
+          <span className={s.meta12}>{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span>
+          <span className={s.rating}>{m.rating ? <><span className={s.nowrap}><Icon name="star" size={12} filled /> {m.rating.avg.toFixed(1)}</span> · {m.rating.count} {m.rating.count === 1 ? 'review' : 'reviews'}</> : 'New on Uplift'}</span>
+        </span>
+        <Link href={`/messages/${m.slug}`} className={`gs ${s.msg}`} aria-label={`Message ${m.name}`}><Icon name="message" size={18} /></Link>
+        <button type="button" className={`cta u-follow ${s.shopFollow}`} aria-pressed={on} aria-label={on ? `Following ${m.name}` : `Follow ${m.name}`} onClick={() => { setOn(!on); toggleFollow(m.id); }}>
+          <span className="u-follow-l" aria-hidden={on}>Follow</span><span className="u-follow-l" aria-hidden={!on}>Following</span>
+        </button>
       </div>
-      <div className={s.stats}>
-        <div className="gs"><span>{m.rating ? <>{m.rating.avg.toFixed(1)} <Icon name="star" size={13} filled /></> : 'New'}</span><span className="m">{m.rating ? `${m.rating.count} reviews` : 'no reviews yet'}</span></div>
-        <div className="gs"><span>{sold}</span><span className="m">sold</span></div>
-        <div className="gs"><span>{since}</span><span className="m">on Uplift</span></div>
-      </div>
-      <div className={`lbl ${s.secLbl}`}>All pieces</div>
-      <div className={s.all}>
-        {item.products.map((x) => (
-          <Link key={x.id} href={`/p/${x.id}`} className={s.allItem}>
+      {m.tagline ? <p className={s.tagline}>{m.tagline}</p> : null}
+      <div className={s.works}>
+        {products.map((x) => (
+          <Link key={x.id} href={`/p/${x.id}`} className={s.work}>
             <Img small src={x.images[0]} alt="" />
-            <span className={s.allText}><span className="minw0 ellipsis">{x.title}</span><b>{formatEUR(x.priceCents)}</b></span>
+            <span className={s.workText}><span className="minw0 ellipsis">{x.title}</span><b>{formatEUR(x.priceCents)}</b></span>
           </Link>
         ))}
       </div>
-      {r ? (
-        <>
-          <div className={`lbl ${s.secLbl}`}>Reviews</div>
-          <div className={`gs ${s.review}`}><b>{r.who}</b> <span className="accent">{'★'.repeat(r.rating)}</span><br /><span className="m">{r.text}</span></div>
-        </>
-      ) : null}
-      {next ? (
-        <button type="button" className={s.upNext} onClick={onNext}>
-          <Img small src={next.maker.portraitUrl} alt="" className={s.av44} />
-          <span className="grow minw0"><span className="m t-meta">Up next ↓</span><span className={s.upNextLine}><span className={`hand ${s.name16}`}>{next.maker.name}</span> · {makes(next)}</span></span>
-        </button>
-      ) : <div className={s.upNextSpace} />}
     </div>
   );
 }
@@ -275,7 +289,7 @@ function Details({ p, m, added, label, action, onClose }: { p: Product; m: Maker
         <button type="button" className={`ic gs ${s.detClose}`} aria-label="Close details" onClick={() => window.history.back()}><Icon name="close" /></button>
       </div>
       <div className={s.detBody}>
-        <div className={s.detTitle}><span className={`ptitle ${s.name22}`}>{p.title}</span><span className={s.detPrice}>{formatEUR(p.priceCents)}</span></div>
+        <div className={s.detTitle}><span className={`ptitle ${s.detName}`}>{p.title}</span><span className={s.detPrice}>{formatEUR(p.priceCents)}</span></div>
         <span className={`m ${s.detMeta}`}>{[p.materials.join(', '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join(' · ')}</span>
         <div className={s.detActs}>
           <button type="button" className="cta" onClick={action}><span className="row gap-4">{label}{added ? <Icon name="check" size={16} /> : null}</span></button>
