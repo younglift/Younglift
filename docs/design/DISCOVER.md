@@ -27,7 +27,7 @@ Tab names are neutral since FIXES 12.4 (2026-11-26): not every maker is a woman.
 
 | Gesture | Does |
 |---|---|
-| Swipe **up / down** | next / previous maker. Snap, one maker per swipe (`scroll-snap-stop: always`). |
+| Swipe **up / down** | next / previous piece (FIXES 13.2: one piece per screen, makers mixed: never the same maker twice in a row, at most 2 of one maker in any 8 while there are enough makers). Snap, one per swipe (`scroll-snap-stop: always`). |
 | Swipe **sideways** | deeper into the same maker: Pieces → Story → About. Snap per panel. Discover is a root tab, so there is no clash with iOS edge-swipe-back. |
 | **Tap** a small piece | it becomes the big piece (photo, title, price, sticker, details switch; 250ms cross-fade). You stay on Pieces. |
 | **Tap** the title | Details slides up full height. ✕, Back, edge-swipe and swipe-down close it and return to the exact same piece and photo. |
@@ -83,7 +83,7 @@ Spec: `screens/desktop/03-discover.dc.html`.
 
 - Left: **one big photo of the current piece only**, cover, radius `--u-r-card`. Nothing over it except one sticker, ← → buttons and dots for **this piece's photos**.
 - Right: 400px glass card: maker row (avatar 52, name Rock Salt 22, city · category · rating, Follow) → title (Inter 600 26) + price → meta → Add to bag + save → "Watch Inez at work" video row ("Story · 0:24") → "More from Inez" (4 thumbs; click = becomes the big piece) + "Profile →" → "Next maker · Ceramics / Mara · Scroll ↓" pinned at the bottom.
-- Wheel / ↓ = next maker. ← → keys = this piece's photos.
+- Wheel / ↓ = next piece (FIXES 13.2, same mixed order as the phone). ← → keys = this piece's photos.
 - **Changed 2026-11-25 22:34 (Matas, FIXES P11.3): one maker per scroll on desktop too.** Not free scrolling like a shop: a wheel flick, trackpad swipe, ↓ or PageDown moves exactly one maker, and the page always stops with one maker filling the screen. This replaces Justinas's free scrolling from P7 (Matas asked for it; tell Justinas).
 - Desktop photo: the wide 4:3 hero, `object-fit: cover`, centred. The piece is never cut by the frame (Matas's screenshot: the granny bag was cropped top and bottom).
 - **Removed on desktop:** the 3-panel sideways strip (piece → video → profile) and the glass card floating over the photo. Note: commit 567a6bd (11:37) sped up the old 3-step arrows; that strip goes away with P7.

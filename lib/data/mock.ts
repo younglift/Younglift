@@ -3,7 +3,7 @@
 // maker applications with approve/reject, reviews only from delivered orders, posts with kinds.
 // State lives in memory and, in the browser, in localStorage, so a reload keeps everything.
 import type {
-  BagLine, Board, BudgetBand, CartHold, Category, ChatMessage, CustomRequest, Delivery, FeedItem, Maker,
+  BagLine, Board, BudgetBand, CartHold, Category, ChatMessage, CustomRequest, Delivery, FeedItem, ForYouPiece, Maker,
   MakerApplication, MakerSticker, MakerStats, Order, Post, PostKind, Product, Review, Stickers, Taste, UpliftSticker,
 } from '@/lib/types';
 import {
@@ -166,6 +166,39 @@ export async function getFeed(): Promise<FeedItem[]> {
   });
   outside.forEach((s) => items.push({ maker: viewMaker(s), products: productsFor(s.id), reason: 'surprise' }));
   return clone(items.filter((x) => x.products.length));
+}
+/** For you (FIXES 13.2): one piece per screen. Makers in getFeed's order (taste first, followed boosted); round by
+    round, the next piece comes from the maker with the fewest pieces shown so far (ties: feed order), with two rules:
+    never the same maker twice in a row, and at most 2 pieces of one maker in any 8. When nothing fits both (few makers
+    left, as in the demo), only "never twice in a row" is kept (Justinas 2026-11-30): then the maker with the fewest
+    pieces in the last 7 goes next, and no pick may leave one maker with more pieces than the others can split up,
+    so every piece still shows. */
+export async function getForYou(): Promise<ForYouPiece[]> {
+  const makers = await getFeed();
+  const left = makers.map((it) => it.products.map((p) => p.id));
+  const shown = makers.map(() => 0);
+  const out: ForYouPiece[] = [];
+  const last = () => out.length ? out[out.length - 1].maker.id : '';
+  const inWindow = (id: string) => out.slice(-7).filter((x) => x.maker.id === id).length;
+  for (;;) {
+    const total = left.reduce((a, l) => a + l.length, 0);
+    // a pick may never leave one maker with more pieces than can still be split up by the others
+    const canFinish = (i: number) => left.every((l, j) => (j === i ? l.length - 1 : l.length) <= total - l.length);
+    const all = makers.map((_, i) => i).filter((i) => left[i].length && makers[i].maker.id !== last());
+    if (!all.length) break;
+    const open = all.filter(canFinish).length ? all.filter(canFinish) : all;
+    const strict = open.filter((i) => inWindow(makers[i].maker.id) < 2);
+    const i = strict.length
+      ? strict.reduce((a, b) => (shown[b] < shown[a] ? b : a))
+      // relaxed: the fewest pieces in the last 7, then the maker with the most pieces left
+      : open.reduce((a, b) => {
+        const wa = inWindow(makers[a].maker.id), wb = inWindow(makers[b].maker.id);
+        return wb < wa || (wb === wa && left[b].length > left[a].length) ? b : a;
+      });
+    shown[i]++;
+    out.push({ ...makers[i], pieceId: left[i].shift()! });
+  }
+  return out;
 }
 function productsFor(makerId: string) {
   const m = makerOf(makerId);

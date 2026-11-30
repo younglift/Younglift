@@ -68,6 +68,8 @@ export type Product = {
 }
 
 export type FeedItem = { maker: Maker; products: Product[]; reason?: 'taste' | 'surprise' }
+/** For you (FIXES 13.2): one piece per screen. `pieceId` is the piece on screen; `products` stay the maker's pieces. */
+export type ForYouPiece = FeedItem & { pieceId: string }
 export type Board = { id: string; name: string; productIds: string[] }
 export type Taste = { categories: Category[]; styles: string[]; materials: string[] }
 export type BagLine = { productId: string; qty: number; variant?: Record<string, string> }

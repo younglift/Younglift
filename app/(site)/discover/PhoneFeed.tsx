@@ -1,12 +1,12 @@
 'use client';
-// Phone Discover v3 (FIXES P9, docs/design/DISCOVER.md §1, spec screens/03-discover-v3.dc.html).
-// Up/down = next maker (snap, one per swipe). Sideways = deeper into the same maker: Pieces → Story → About.
+// Phone For you (FIXES P9 + 13.2, docs/design/DISCOVER.md §1).
+// Up/down = next piece (snap, one per swipe; makers mixed, see getForYou). Sideways = deeper into that piece's maker: Pieces → Story → About.
 // Tap a small piece = it becomes the big piece. Tap the title = details page. Add to bag never moves you.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { FeedItem, Maker, Product } from '@/lib/types';
+import type { FeedItem, ForYouPiece, Maker, Product } from '@/lib/types';
 import { CATEGORY_LABEL, getReviews, markHintsSeen } from '@/lib/data';
 import { formatEUR, formatEURExact, shipsLine } from '@/lib/format';
 import { useData } from '@/lib/useData';
@@ -17,12 +17,13 @@ import Icon from '@/components/u/Icon';
 import s from './phone.module.css';
 
 const TABS = ['Pieces', 'Story', 'About'];  // FIXES 12.4: neutral, not every maker is a woman
-const firstAvailable = (ps: Product[]) => Math.max(0, ps.findIndex((p) => !p.sold));
+/** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
+const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
 /** "pearl drop earrings, chain bracelet": what the maker makes, for the next-maker line. */
 const makes = (it: FeedItem) => it.products.slice(0, 2).map((p) => p.title.toLowerCase()).join(', ');
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function PhoneFeed({ items, inBag, firstVisit }: { items: FeedItem[]; inBag: Set<string>; firstVisit: boolean }) {
+export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouPiece[]; inBag: Set<string>; firstVisit: boolean }) {
   const feed = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
   const onScroll = () => { const f = feed.current; if (!f) return; const i = Math.round(f.scrollTop / f.clientHeight); if (i !== cur) setCur(i); };
@@ -37,10 +38,10 @@ export default function PhoneFeed({ items, inBag, firstVisit }: { items: FeedIte
   return (
     <div className={s.feed} ref={feed} onScroll={onScroll}>
       {items.map((it, i) => (
-        <section key={it.maker.id} className={s.mk} aria-label={it.maker.name}>
+        <section key={it.pieceId} className={s.mk} aria-label={it.maker.name}>
           {Math.abs(i - cur) <= 1
             ? <Maker3 item={it} next={items[i + 1]} inBag={inBag} active={i === cur} bounce={firstVisit && i === 0} onNext={() => toMaker(i + 1)} />
-            : <Img small src={it.products[firstAvailable(it.products)]?.images[0]} alt="" className={s.ghost} />}
+            : <Img small src={it.products[pieceIndex(it)]?.images[0]} alt="" className={s.ghost} />}
         </section>
       ))}
       <section className={`${s.mk} ${s.end}`}>
@@ -75,12 +76,12 @@ function MakerRow({ m, onAbout }: { m: Maker; onAbout: () => void }) {
   );
 }
 
-function Maker3({ item, next, inBag, active, bounce, onNext }: { item: FeedItem; next?: FeedItem; inBag: Set<string>; active: boolean; bounce: boolean; onNext: () => void }) {
+function Maker3({ item, next, inBag, active, bounce, onNext }: { item: ForYouPiece; next?: FeedItem; inBag: Set<string>; active: boolean; bounce: boolean; onNext: () => void }) {
   const router = useRouter();
   const add = useAddToBag();
   const lay = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState(0);
-  const [sel, setSel] = useState(() => firstAvailable(item.products));
+  const [sel, setSel] = useState(() => pieceIndex(item));
   const [details, setDetails] = useState(false);
   const [playing, setPlaying] = useState(false);
   const m = item.maker;
