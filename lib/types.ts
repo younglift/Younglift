@@ -15,11 +15,12 @@ export type Maker = {
   id: string; slug: string; name: string; studio: string; city: string; country: Country
   categories: Category[]
   pronouns?: Pronouns        // default 'they'
-  tagline: string            // "One line about your work" (≤140)
+  tagline: string            // "One line about your work" (≤80, FIXES 13.6)
   bio: string
   portraitUrl: string
   coverUrl: string           // separate from the avatar
-  video?: { posterUrl: string; caption: string; seconds: number; hasCaptions: boolean }
+  /** Her story video. `caption` = her own words (captions, full-screen quote). `src` = the video file; without it the poster plays as a still. */
+  video?: { posterUrl: string; caption: string; seconds: number; hasCaptions: boolean; src?: string }
   status: MakerStatus
   liveAt?: string            // ISO; "New maker" sticker for 30 days after this
   followers: number
@@ -33,6 +34,7 @@ export type Maker = {
   slideOrder: Slide[]
   thankYouNote?: string
   isFollowing?: boolean
+  storyWatched?: boolean     // this buyer has watched her video full screen once (FIXES 13.7, data layer `watchedStories`)
   rating?: { avg: number; count: number }   // computed from reviews
 }
 

@@ -22,6 +22,9 @@ export const Check = ({ size }: P) => <svg {...s(size)}><path d="M5 12.5l4.5 4.5
 export const ArrowDown = ({ size }: P) => <svg {...s(size)}><path d="M12 5v14M6 13l6 6 6-6" /></svg>;
 export const ArrowUp = ({ size }: P) => <svg {...s(size)}><path d="M12 19V5M6 11l6-6 6 6" /></svg>;
 export const Play = ({ size }: P) => <svg {...s(size)} fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5z" /></svg>;
+// sound (FIXES 13.6): speaker with a small × when muted, with waves when on
+export const SoundOff = ({ size }: P) => <svg {...s(size)}><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></svg>;
+export const SoundOn = ({ size }: P) => <svg {...s(size)}><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9a4.5 4.5 0 010 6M18.5 6.5a8 8 0 010 11" /></svg>;
 export const Pause = ({ size }: P) => <svg {...s(size)} fill="currentColor" stroke="none"><rect x="6.5" y="5" width="4" height="14" rx="1" /><rect x="13.5" y="5" width="4" height="14" rx="1" /></svg>;
 export const Star = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'currentColor' : 'none'}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" /></svg>;
 export const ChevronDown = ({ size }: P) => <svg {...s(size)}><path d="M6 9l6 6 6-6" /></svg>;

@@ -18,7 +18,8 @@ import s from './discover/discover.module.css';
 import Img from '@/components/u/Img';
 import { washSrc } from '@/lib/img';
 import Icon from '@/components/u/Icon';
-import PhoneFeed from './discover/PhoneFeed';
+import PhoneFeed, { shopName } from './discover/PhoneFeed';
+import { StoryAvatar } from '@/components/u/Story';
 
 function pieceMeta(p: Product) {
   const first = p.oneOfAKind ? '1 of 1' : p.madeToOrder ? 'Made to order' : p.subtitle ?? (p.madeCount > 1 ? `${p.freeStock ?? p.stock} left` : '');
@@ -192,8 +193,8 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
       {/* the card */}
       <div className={`g ${s.dside}`}>
         <div className={s.dwho}>
-          <Link href={`/m/${m.slug}`} className={s.dwhoLink} aria-label={`${m.name}’s profile`}>
-            <Img small src={m.portraitUrl} alt="" className={`u-avatar ${s.dav}`} />
+          <StoryAvatar m={m} size={60} onNoVideo={() => router.push(`/m/${m.slug}`)} />
+          <Link href={`/m/${m.slug}`} className={s.dwhoLink} aria-label={shopName(m)}>
             <span className="grow minw0"><span className={`hand ${s.dname}`}>{m.name}</span><span className="m t-small">{item.reason === 'surprise' ? 'Picked for you · new to you' : makerMeta(m)}</span></span>
           </Link>
           <FollowButton m={m} className={`sec gs ${s.dfollow}`} />
@@ -212,7 +213,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
         </button>
         <div className={s.dmoreHead}>
           <span className="lbl">More from {m.name}</span>
-          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">{m.name}’s shop →</Link>}
+          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">{shopName(m)} →</Link>}
         </div>
         <div className={s.dthumbs}>
           {item.products.slice(0, 4).map((x, i) => (

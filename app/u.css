@@ -176,6 +176,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));scroll-padding-bot
 @media (min-width:820px){.u-grab{display:none}}
 
 /* ---------- small layout + type utilities (QUALITY 2.1–2.2: 4/8 spacing, type scale). Use these or a CSS module, never style={{}}. ---------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .flex{display:flex}.col{display:flex;flex-direction:column}.grow{flex:1;min-width:0}.no-flex{flex:none}.minw0{min-width:0}
 .between{justify-content:space-between}.jc-center{justify-content:center}.ai-start{align-items:flex-start}.ai-center{align-items:center}.ai-base{align-items:baseline}
 .self-start{align-self:flex-start}.self-center{align-self:center}.self-end{align-self:flex-end}.wrap{flex-wrap:wrap}

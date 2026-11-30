@@ -44,6 +44,7 @@ function fresh() {
     myMakerId: 'mara' as string | null,
     payouts: { mara: 'connected' } as Record<string, 'connected' | 'not_connected'>,
     readThreads: [] as string[],
+    watchedStories: [] as string[],   // makers whose story video this buyer opened full screen (FIXES 13.7)
   };
 }
 
@@ -132,7 +133,7 @@ function rating(makerId: string) {
   return r.length ? { avg: Math.round((r.reduce((a, x) => a + x.rating, 0) / r.length) * 10) / 10, count: r.length } : undefined;
 }
 function viewMaker(m: Maker): Maker {
-  return { ...m, isFollowing: state.follows.includes(m.id), rating: rating(m.id) };
+  return { ...m, isFollowing: state.follows.includes(m.id), rating: rating(m.id), storyWatched: (state.watchedStories ?? []).includes(m.id) };
 }
 const visible = (p: Product) => p.status === 'live' && makerOf(p.makerId)?.status === 'live' && !p.privateFor;
 /** Private listings are visible (and buyable) only for the buyer they were made for. */
@@ -206,6 +207,11 @@ function productsFor(makerId: string) {
   // collage pieces first, available before sold
   const order = (p: Product) => (m?.collage.indexOf(p.id) ?? -1) >= 0 ? m!.collage.indexOf(p.id) : 9;
   return list.sort((a, b) => Number(a.sold) - Number(b.sold) || order(a) - order(b));
+}
+/** FIXES 13.7: her story was watched full screen once, so the ring around her avatar turns grey. */
+export async function markStoryWatched(makerId: string) {
+  load(); state.watchedStories = state.watchedStories ?? [];
+  if (!state.watchedStories.includes(makerId)) { state.watchedStories.push(makerId); save(); }
 }
 /** "Not for me" on a surprise maker: don't show her in Discover again. */
 export async function hideMaker(makerId: string) { load(); state.hiddenMakers.push(makerId); save(); }
