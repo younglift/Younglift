@@ -14,6 +14,8 @@ Trumpai (LT): telefone vienas kūrinys per visą ekraną ir siaura juosta apači
 
 Spec (clickable): `screens/03-discover-v3.dc.html`. References use the real Rock Salt font.
 
+> **Since FIXES 13.3 / 13.4 / 13.8 / 13.9 (2026-11-30) the phone For you screen is: tabs "Product · <Name>'s shop" at the top, one piece full screen, maker row ("Inez · Follow"), photo dots, the bar, the nav. Sideways = Product → <Name>'s shop (two panels, no Story panel). No sticker, no thumbs, no "Next" line.** Reference: `screens/png/p13-final.jpg`. Where §1.1–1.4 below still describe the old Pieces · Story · About screen, this note and FIXES P13 win.
+
 ### 1.1 The logic: the more interested you are, the deeper you go
 
 1. **Pieces** (what you land on): one piece full screen, sticker, the bar (title, price, Add to bag), 4 more of her pieces, "↓ Next: Mara · 1 of 1 pottery".
@@ -28,10 +30,11 @@ Tab names are neutral since FIXES 12.4 (2026-11-26): not every maker is a woman.
 | Gesture | Does |
 |---|---|
 | Swipe **up / down** | next / previous piece (FIXES 13.2: one piece per screen, makers mixed: never the same maker twice in a row, at most 2 of one maker in any 8 while there are enough makers). Snap, one per swipe (`scroll-snap-stop: always`). |
-| Swipe **sideways** | deeper into the same maker: Pieces → Story → About. Snap per panel. Discover is a root tab, so there is no clash with iOS edge-swipe-back. |
-| **Tap** a small piece | it becomes the big piece (photo, title, price, sticker, details switch; 250ms cross-fade). You stay on Pieces. |
+| Swipe **sideways** | Product → <Name>'s shop (FIXES 13.4; was Pieces → Story → About). Snap per panel. For you is a root tab, so there is no clash with iOS edge-swipe-back. |
+| **Tap** the photo | right ⅔ = next photo of this piece, left ⅓ = previous, no loop, 200ms cross-fade (FIXES 13.8). Dots show where you are. Taps change photos, swipes change page; they never mix. |
+| ~~**Tap** a small piece~~ | removed with FIXES 13.3/13.8: the thumbs are gone, the dots are this piece's photos. |
 | **Tap** the title | Details slides up full height. ✕, Back, edge-swipe and swipe-down close it and return to the exact same piece and photo. |
-| **Tap** avatar / name | jump to About. |
+| **Tap** avatar / name | jump to <Name>'s shop. |
 | **Tap** For you (was Discover, FIXES 13.1) in the bottom nav while on it | back to the first maker, on Pieces (smooth; reduced motion: jump). From another page it just opens Discover (FIXES 12.2). |
 | **Add to bag** | never moves you anywhere. Button → "In your bag ✓", bag count pops. (Flip, a closed "TikTok for shopping" app, lost users by auto-scrolling after taps. Don't.) |
 
@@ -47,18 +50,18 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 ### 1.3 No hint texts, use motion
 
 - No "Swipe ← …" labels anywhere.
-- First visit only: 1.2s after Discover opens, the panels bounce left (−64px, back, −18px, back, 1.6s total) so the next panel peeks out. Reduced motion: no bounce.
-- Tabs at the top ("Pieces · Story · About", **centred** like TikTok, active = 600 weight + 2px butter underline) show where you are.
+- First visit only (FIXES 13.3 / 13.8), one after the other, a finger stops them at once: 1.2s after For you opens the feed nudges up 48px and back (edge of the next piece shows); 2.4s the second photo of the first piece shows for 0.6s; 3.7s the panels bounce left (−64px, back, −18px, back, 1.6s total) so the shop peeks out. Reduced motion: none.
+- Tabs at the top ("Product · <Name>'s shop", Inter 13, **centred** like TikTok, active = 600 weight + 2px butter underline) show where you are.
 
 ### 1.4 Layout (one 16px grid; nothing may be off it)
 
 - Side margin **16px** for every element: tabs, maker row, sticker, bar, thumbs, next line, details page, profile panel.
 - Top: tabs at top 16 (centred) → 12 → maker row (avatar 40, name Rock Salt 17, meta 12, Follow pill 40 high).
-- Bottom, from the bottom: nav 0–50 (full-width bar, FIXES 13.10) → 12 → "Next" line 16 high → 12 → thumbs row 72 high → 10 → bar 64 high.
-- **Thumbs:** 4 exactly equal tiles, 8px gaps, row edges = bar edges. Selected = 2px butter ring drawn **inside** the tile (image scales to 90%), so no tile looks bigger or shifted.
+- Bottom, from the bottom (FIXES 13.3 / 13.8): nav 0–50 (full-width bar, FIXES 13.10) → 12 → bar 64 high → 14 → photo dots 6 high (6px dots cream 45%, current 18×6 cream pill; none for one photo) → 20 → maker row 44 high (avatar 36, name Rock Salt 16 "· Follow" Inter 700 13 butter, "City · Category" 12 under; Following = cream 70%). Shades: `--u-shade-top` 96px, `--u-shade-bottom` 46% of the screen.
+- ~~**Thumbs:**~~ (removed on phone For you with FIXES 13.3 / 13.8; kept here for desktop "More from"): 4 exactly equal tiles, 8px gaps, row edges = bar edges. Selected = 2px butter ring drawn **inside** the tile (image scales to 90%), so no tile looks bigger or shifted.
 - **Bar ("the bubble"):** glass (`.g`), radius 22, height 64, padding 8 8 8 16. Line 1: title in Inter 600 16 (FIXES 13.5: piece titles are never Rock Salt), **always the full title, never an ellipsis**. Line 2: "68€ · Details ›" (price 600 14px, rest 12px). Right: Add to bag, 46px, cream with the hard bottom edge.
 - **Title length:** Studio "Add piece" title field has a hard limit of **20 characters** with a live counter ("19/20"). Shorten longer titles in the data.
-- Sticker: right 16, top 128, 104px wide, rotated 6°. Shadow `drop-shadow(0 2px 6px rgb(0 0 0 / .25))` on the **wrapper**, never on the `<img>` (iPhone Safari clips a filter on an img to the img's box, which made the cut-off dark rectangles). Same rule for every sticker on the site.
+- Sticker (**off on For you since FIXES 13.3**, code kept): right 16, top 128, 104px wide, rotated 6°. Shadow `drop-shadow(0 2px 6px rgb(0 0 0 / .25))` on the **wrapper**, never on the `<img>` (iPhone Safari clips a filter on an img to the img's box, which made the cut-off dark rectangles). Same rule for every sticker on the site.
 - **End of the feed** ("You've met everyone for now", P10.4): layout stays as built; only the title gets `line-height: 1.15` so the second line ("now") sits close under the first.
 - Details page: photo 420px, padding 16, title Inter 600 22 + price 20/600, Add to bag 48 + save 48, fact rows 14px with a 1px line.
 
@@ -67,7 +70,7 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 ![](screens/png/03-discover-v3-safe-zone.jpg)
 
 - The product must never sit under the bar/thumbs (bottom) or the tabs/maker row (top).
-- Tokens in `app/globals.css`: `--u-safe-top:104px`, `--u-safe-bottom:246px`, 16px sides → zone x 16–374, y 104–598 (full-width nav 50 high since FIXES 13.10).
+- Tokens in `app/globals.css`: `--u-safe-top:56px`, `--u-safe-bottom:218px`, 16px sides → zone x 16–374, y 56–626 on 390×844 (FIXES 13.3: only the tabs at the top; bottom stack nav 50 → 12 → bar 64 → 14 → dots 6 → 20 → maker row 44, zone ends 8px above the maker row).
 - **Changed again 2026-11-25 22:30 (Matas, FIXES P11.1). This is the rule now; P10.2 is cancelled.** The photo is **full screen, never shrunk, never framed by a blur**, exactly like the reference above. The product lands in the safe zone because the photo itself is made for the screen: every piece has a **tall 9:16 hero** (`public/img/tall/<name>.jpg`, same photo with more background above and below) for the phone and a **wide 4:3 hero** (`public/img/wide/<name>.jpg`) for the desktop.
 - Phone placement (no blur layer at all): `object-fit: cover; position:absolute; left:0; width:100%; top: calc(var(--u-safe-top) - var(--u-safe-bottom)); height: calc(100% + var(--u-safe-bottom) - var(--u-safe-top))`. That puts the photo centre at the centre of the safe zone (y 343 on 390×844) on every screen height, with photo above and below to fill the whole screen.
 - Studio later (Supabase): when a maker uploads a photo, the server makes the tall and wide versions (AI outpaint, same as these) and shows them for approval with the safe-zone frame. Until then the mock uses the files from `scripts/fetch-hero-photos.mjs`. Pieces without a tall/wide hero use the normal photo with the same placement.

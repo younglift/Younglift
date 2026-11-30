@@ -25,6 +25,8 @@ function pieceMeta(p: Product) {
   return [first, p.materials.join(' & '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join(' · ');
 }
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
+/** FIXES 13.3: stickers are off on For you for now (Matas, 2026-11-27). Flip to bring them back. */
+const SHOW_STICKERS = false;
 const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
 
 /** Name, price, Add to bag, Save, "More from …" (piece step, phone and desktop). */
@@ -170,7 +172,8 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
         <Link href={`/p/${p.id}`} aria-label={`Open ${p.title}`} className={s.dphotoLink}>
           {photos.map((u, i) => <Img key={u + i} src={u} alt={i === k ? `${p.title} by ${m.name}` : ''} eager={active && i === 0} className={`${s.dimg} ${i === k ? s.dimgOn : ''}`} />)}
         </Link>
-        {mk ? <span className={s.dstk}><Sticker k={mk} city={m.city} width={150} /></span> : up ? <span className={s.dstk}><Sticker k={up} width={150} tilt={6} /></span> : null}
+        {/* FIXES 13.3: no sticker on For you for now (Matas 2026-11-27); the code and data stay for later */}
+        {SHOW_STICKERS && (mk || up) ? <span className={s.dstk}>{mk ? <Sticker k={mk} city={m.city} width={150} /> : up ? <Sticker k={up} width={150} tilt={6} /> : null}</span> : null}
         {n > 1 ? (
           <>
             <button type="button" className={`ic gs ${s.dprev}`} aria-label="Previous photo" onClick={() => setPic(k - 1)}><Back size={18} /></button>
@@ -209,7 +212,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
         </button>
         <div className={s.dmoreHead}>
           <span className="lbl">More from {m.name}</span>
-          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">Profile →</Link>}
+          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">{m.name}’s shop →</Link>}
         </div>
         <div className={s.dthumbs}>
           {item.products.slice(0, 4).map((x, i) => (
