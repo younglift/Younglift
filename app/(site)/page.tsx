@@ -11,6 +11,7 @@ import { FollowButton, SaveButton, useAddToBag } from '@/components/u/Bits';
 import { openBag } from '@/components/u/Nav';
 import { Back, Chevron } from '@/components/u/Icons';
 import MakerProfile, { makerMeta } from '@/components/u/MakerProfile';
+import Sticker from '@/components/u/Sticker';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import s from './discover/discover.module.css';
@@ -25,8 +26,15 @@ function pieceMeta(p: Product) {
   return [first, p.materials.join(' & '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join(' · ');
 }
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
+/** FIXES 13.3: stickers are off on For you for now (Matas, 2026-11-27). Flip to bring them back. */
+const SHOW_STICKERS = false;
 const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
 
+/** Name, price, Add to bag, Save, "More from …" (piece step, phone and desktop). */
+function stickerPair(item: FeedItem, p: Product) {
+  if (item.reason === 'surprise') return { mk: undefined, up: 'picked_for_you' as const };
+  return p.stickers?.maker ? { mk: p.stickers.maker, up: undefined } : { mk: undefined, up: p.stickers?.uplift };
+}
 
 /** Makers away from the screen render only their photo (no glass, no extra images): FIXES 1.1/1.2. */
 /** One piece per screen under the 100px top bar (FIXES 13.2; was one maker per screen). */
@@ -149,6 +157,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
   const photos = p.hero?.wide ? [p.hero.wide, ...p.images.slice(1)] : p.images;
   const n = photos.length;
   const k = ((pic % n) + n) % n;
+  const { mk, up } = stickerPair(item, p);
   const added = inBag.has(p.id);
   const action = () => {
     if (p.sold || p.sizes) return router.push(`/p/${p.id}`);
@@ -159,11 +168,13 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
   const poster = m.video?.posterUrl ?? m.portraitUrl;
   return (
     <div className={s.dgrid}>
-      {/* the piece: big photo, nothing over it but arrows and dots (FIXES 13.3: no stickers on For you for now) */}
+      {/* the piece: big photo, nothing over it but one sticker, arrows and dots */}
       <div className={s.dphoto}>
         <Link href={`/p/${p.id}`} aria-label={`Open ${p.title}`} className={s.dphotoLink}>
           {photos.map((u, i) => <Img key={u + i} src={u} alt={i === k ? `${p.title} by ${m.name}` : ''} eager={active && i === 0} className={`${s.dimg} ${i === k ? s.dimgOn : ''}`} />)}
         </Link>
+        {/* FIXES 13.3: no sticker on For you for now (Matas 2026-11-27); the code and data stay for later */}
+        {SHOW_STICKERS && (mk || up) ? <span className={s.dstk}>{mk ? <Sticker k={mk} city={m.city} width={150} /> : up ? <Sticker k={up} width={150} tilt={6} /> : null}</span> : null}
         {n > 1 ? (
           <>
             <button type="button" className={`ic gs ${s.dprev}`} aria-label="Previous photo" onClick={() => setPic(k - 1)}><Back size={18} /></button>

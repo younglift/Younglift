@@ -20,8 +20,8 @@
 .swap{animation:swap 250ms var(--u-ease) both}
 @keyframes swap{from{opacity:0}to{opacity:1}}
 /* FIXES 13.3 readability: soft shade behind the text, tokens only */
-.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));z-index:5;pointer-events:none;background:var(--u-fy-shade-top)}
-.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:5;pointer-events:none;background:var(--u-fy-shade-bottom)}
+.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));z-index:5;pointer-events:none;background:var(--u-shade-top)}
+.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:5;pointer-events:none;background:var(--u-shade-bottom)}
 
 /* tabs: one fixed row, 48 high, centred (the bag sits on it, right) */
 .top{position:absolute;left:0;right:0;top:var(--t);height:48px;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -58,7 +58,7 @@
 /* 2 · "<Name>'s shop" (FIXES 13.6, reference p13-all-works.jpg) */
 .shop{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior-y:contain}
 .vid{position:relative;height:calc(400px + var(--t));overflow:hidden;cursor:pointer}
-.vidShade{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));pointer-events:none;background:var(--u-fy-shade-top)}
+.vidShade{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));pointer-events:none;background:var(--u-shade-top)}
 .vidFade{position:absolute;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:linear-gradient(transparent,var(--u-panel))}
 .cap{position:absolute;left:16px;right:16px;bottom:58px;margin:0;font:600 17px/1.35 var(--u-ui);color:var(--u-ink);text-shadow:var(--u-text-shadow);z-index:3}
 .vidProg{position:absolute;left:16px;right:16px;bottom:44px;z-index:3}

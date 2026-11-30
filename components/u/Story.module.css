@@ -18,8 +18,8 @@
 .full{position:fixed;inset:0;overflow:hidden;background:var(--u-panel);pointer-events:auto;touch-action:none}
 .chrome{position:absolute;inset:0;opacity:0;transition:opacity var(--u-dur-ui) var(--u-ease)}
 .chromeOn{opacity:1}
-.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(110px + env(safe-area-inset-top,0px));background:var(--u-fy-shade-top);pointer-events:none}
-.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--u-fy-shade-bottom);pointer-events:none}
+.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(110px + env(safe-area-inset-top,0px));background:var(--u-shade-top);pointer-events:none}
+.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--u-shade-bottom);pointer-events:none}
 .close{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--u-ink);background:none}
 .sound{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--u-ink);background:var(--u-sound-pill)}
 .foot{position:absolute;left:16px;right:16px;bottom:calc(28px + env(safe-area-inset-bottom,0px))}
