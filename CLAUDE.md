@@ -19,7 +19,7 @@ Marketplace for handmade makers (jewellery, ceramics, crochet and more). Two fou
 
 Current look: **direction 07 "Tamsus stiklas" (decided 2026-11-23, buyer journey).** Full spec: `docs/design/HANDOFF-07.md`, screens in `docs/design/screens/`, tokens `--u-*` in `app/globals.css`.
 - Fonts: Rock Salt (maker names, screen titles), Inter (everything else, piece titles included: Inter 600, FIXES 13.5, 2026-11-27).
-- Colours: base #665e58 under a blurred product photo, dark glass cards, cream text #fffaed, one accent butter #f3d27a.
+- Colours: base #665e58 under a blurred product photo, dark glass cards, cream text #fffaed, one accent butter #f3d27a. Chrome around photos (bottom nav, shades, round buttons) is graphite #141517 since 2026-11-30 (FIXES 14.3); the piece bar stays warm brown glass.
 - Buttons: pills 999px, primary 48px cream with a hard 3px #b8912f bottom edge; min tap 44px.
 - Logo (2026-11-16): **uplift community**, files in `public/brand/`. Use the files, never redraw it. On dark backgrounds use the white version.
 - Stickers: `public/stickers/` (maker-set and Uplift-set, rules in HANDOFF-07).
