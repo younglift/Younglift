@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FeedItem, Maker, Product } from '@/lib/types';
-import { CATEGORY_LABEL, getBag, getFeed, getMe, hideMaker, markHintsSeen } from '@/lib/data';
+import type { FeedItem, ForYouPiece, Product } from '@/lib/types';
+import { CATEGORY_LABEL, getBag, getForYou, getMe, hideMaker } from '@/lib/data';
 import { formatEUR, shipsLine } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { useIsDesktop } from '@/lib/useIsDesktop';
@@ -24,7 +24,8 @@ function pieceMeta(p: Product) {
   const first = p.oneOfAKind ? '1 of 1' : p.madeToOrder ? 'Made to order' : p.subtitle ?? (p.madeCount > 1 ? `${p.freeStock ?? p.stock} left` : '');
   return [first, p.materials.join(' & '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join(' · ');
 }
-const firstAvailable = (ps: Product[]) => Math.max(0, ps.findIndex((p) => !p.sold));
+/** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
+const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
 
 /** Name, price, Add to bag, Save, "More from …" (piece step, phone and desktop). */
 function stickerPair(item: FeedItem, p: Product) {
@@ -33,7 +34,7 @@ function stickerPair(item: FeedItem, p: Product) {
 }
 
 /** Makers away from the screen render only their photo (no glass, no extra images): FIXES 1.1/1.2. */
-/** One maker per screen under the 100px top bar, 16px between makers (Justinas 2026-11-25: smaller gaps). */
+/** One piece per screen under the 100px top bar (FIXES 13.2; was one maker per screen). */
 const deskStep = () => window.innerHeight - 100;
 
 /** Desktop Discover v2 (FIXES P7, Matas 2026-11-25): one piece per maker. Left: the piece's photos (← →, dots).
@@ -41,7 +42,7 @@ const deskStep = () => window.innerHeight - 100;
     FIXES 11.3 (Matas 2026-11-25 22:34, replaces P7's free scrolling): one maker per scroll. The page snaps
     (html.u-snap-y, every maker scroll-snap-stop: always); one wheel flick / trackpad swipe, ↓ PageDown Space or
     ↑ PageUp moves exactly one maker, then input is locked until the move and the trackpad momentum are over. */
-function DeskStage({ items, inBag }: { items: FeedItem[]; inBag: Set<string> }) {
+function DeskStage({ items, inBag }: { items: ForYouPiece[]; inBag: Set<string> }) {
   const [cur, setCur] = useState(0);
   const [sels, setSels] = useState<Record<string, number>>({});
   const [pics, setPics] = useState<Record<string, number>>({});
@@ -103,13 +104,13 @@ function DeskStage({ items, inBag }: { items: FeedItem[]; inBag: Set<string> }) 
     window.addEventListener('scroll', on, { passive: true }); return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(raf); window.clearTimeout(settle); };
   }, [scrollTo]);
   const curItem = items[Math.min(cur, items.length - 1)];
-  const selOf = (it: FeedItem) => Math.min(sels[it.maker.id] ?? firstAvailable(it.products), it.products.length - 1);
+  const selOf = (it: ForYouPiece) => Math.min(sels[it.pieceId] ?? pieceIndex(it), it.products.length - 1);
   // ← → = this piece's photos
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest('input,textarea') || !curItem || cur >= items.length) return;
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const n = curItem.products[selOf(curItem)].images.length; const id = curItem.maker.id;
+      const n = curItem.products[selOf(curItem)].images.length; const id = curItem.pieceId;
       setPics((x) => ({ ...x, [id]: ((x[id] ?? 0) + (e.key === 'ArrowRight' ? 1 : -1) + n) % n }));
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -125,10 +126,10 @@ function DeskStage({ items, inBag }: { items: FeedItem[]; inBag: Set<string> }) 
       <Wash src={washItem?.products[selOf(washItem)]?.images[0]} />
       <div className={s.desk} ref={desk}>
         {items.map((it, i) => (
-          <section key={it.maker.id} className={s.dslide} aria-label={it.maker.name}>
+          <section key={it.pieceId} className={s.dslide} aria-label={it.maker.name}>
             <DeskSlide item={it} next={items[i + 1]} active={i === cur} inBag={inBag}
-              sel={selOf(it)} setSel={(n) => { setSels((x) => ({ ...x, [it.maker.id]: n })); setPics((x) => ({ ...x, [it.maker.id]: 0 })); }}
-              pic={pics[it.maker.id] ?? 0} setPic={(n) => setPics((x) => ({ ...x, [it.maker.id]: n }))}
+              sel={selOf(it)} setSel={(n) => { setSels((x) => ({ ...x, [it.pieceId]: n })); setPics((x) => ({ ...x, [it.pieceId]: 0 })); }}
+              pic={pics[it.pieceId] ?? 0} setPic={(n) => setPics((x) => ({ ...x, [it.pieceId]: n }))}
               onNext={() => { lockUntil.current = performance.now() + 600; scrollTo(i + 1); }} />
           </section>
         ))}
@@ -234,21 +235,21 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
 export default function Discover() {
   const router = useRouter();
   const [me] = useData(getMe);
-  const [items] = useData(getFeed);
+  const [items] = useData(getForYou);
   const [bag] = useData(getBag);
   const desktop = useIsDesktop();
   useEffect(() => { if (me && !me.onboarded) router.replace('/welcome'); }, [me, router]);
   const inBag = useMemo(() => new Set((bag?.groups ?? []).flatMap((g) => g.lines.map((l) => l.productId))), [bag]);
   const [firstVisit] = useState(() => true);
-  // FIXES 10.5: the order of makers is decided once, when Discover opens, and stays frozen until a reload.
-  // Follow / unfollow, save and add to bag only update the data of the makers already on screen (mapped by id),
-  // so nothing reorders or remounts. Only "Not for me" (hideMaker) removes a maker.
+  // FIXES 10.5 / 13.2: the order of pieces is decided once, when For you opens, and stays frozen until a reload.
+  // Follow / unfollow, save and add to bag only update the data of the pieces already on screen (mapped by id),
+  // so nothing reorders or remounts. Only "Not for me" (hideMaker) removes that maker's pieces.
   const order = useRef<string[] | null>(null);
   const feed = useMemo(() => {
     if (!items) return items;
-    if (!order.current) order.current = items.map((x) => x.maker.id);
-    const byId = new Map(items.map((x) => [x.maker.id, x]));
-    return order.current.map((id) => byId.get(id)).filter(Boolean) as FeedItem[];
+    if (!order.current) order.current = items.map((x) => x.pieceId);
+    const byId = new Map(items.map((x) => [x.pieceId, x]));
+    return order.current.map((id) => byId.get(id)).filter(Boolean) as ForYouPiece[];
   }, [items]);
   if (!me || !me.onboarded || !feed || desktop === undefined) return <Loading />;
   if (!feed.length) return <Loading />;
