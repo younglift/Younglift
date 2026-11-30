@@ -1,7 +1,8 @@
 'use client';
-// Phone For you (FIXES P13, docs/design/DISCOVER.md §1, reference docs/design/screens/png/p13-final.jpg).
-// Up/down = next piece (snap, one per swipe; makers mixed, see getForYou). Sideways = Product → "<Name>'s shop".
-// Taps on the photo change its photos (right ⅔ next, left ⅓ previous); swipes change the page. They never mix.
+// Phone For you (FIXES P13 + P14, docs/design/DISCOVER.md §1, reference docs/design/screens/png/p14-graphite.jpg).
+// Up/down = next piece (snap, one per swipe; makers mixed, see getForYou).
+// Sideways (FIXES 14.1) = through this piece's photos (cross-fade, the squares follow), and after the last photo on to
+// "<Name>'s shop" (native snap). Tapping the big photo does nothing; the squares under the maker row pick a photo.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -95,16 +96,26 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   const m = item.maker;
   const p = item.products.find((x) => x.id === pid) ?? item.products[pieceIndex(item)];
   const photos = photosOf(p);
-  const k = Math.min(pic, photos.length - 1);
+  const last = photos.length - 1;
+  const k = Math.min(pic, last);
+  const onLast = k === last;
+  const [all, setAll] = useState<number | null>(null);
   const added = inBag.has(p.id);
-  const go = (i: number) => { const l = lay.current; if (l) l.scrollTo({ left: i * l.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); };
+  // The shop starts 22px before the right edge (it peeks on the last photo, FIXES 14.1), so its scroll position is the
+  // scroller's max, not one screen width.
+  const shopLeft = (l: HTMLDivElement) => Math.max(1, l.scrollWidth - l.clientWidth);
+  const go = (i: number) => {
+    const l = lay.current; if (!l) return;
+    if (i === 1) setPic(last);  // FIXES 14.1: swiping back from the shop returns to the last photo
+    l.scrollTo({ left: i ? shopLeft(l) : 0, behavior: reduced() ? 'auto' : 'smooth' });
+  };
   // FIXES 10.1 / 11.2 / 12.1: native snap only; while you swipe only the tab underline moves (one rAF), nothing else.
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const line = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const paint = () => {
     const l = lay.current; if (!l) return;
-    const f = Math.max(0, Math.min(1, l.scrollLeft / (l.clientWidth || 1)));
+    const f = Math.max(0, Math.min(1, l.scrollLeft / shopLeft(l)));
     const a = tabRefs.current[0], b = tabRefs.current[1];
     if (a && b && line.current) {
       line.current.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
@@ -113,7 +124,8 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   };
   const onLay = () => {
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(paint);
-    const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / l.clientWidth); if (i !== panel) setPanel(i);
+    const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / shopLeft(l));
+    if (i !== panel) { setPanel(i); if (i === 1) setPic(last); }
   };
   useEffect(() => { paint(); const r = () => paint(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); });
   // FIXES 12.2: back to the top also puts this screen back on Product (instant: it is moving out of view anyway)
@@ -131,10 +143,17 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peek]);
 
-  /** FIXES 13.8: tap the right ⅔ = next photo, the left ⅓ = previous. No loop. */
-  const tapPhoto = (e: React.MouseEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    if (e.clientX - r.left > r.width / 3) { if (k < photos.length - 1) setPic(k + 1); } else if (k > 0) setPic(k - 1);
+  /** FIXES 14.1: a sideways swipe on the piece changes its photo. Before the last photo the panel can't scroll
+      sideways (touch-action: pan-y), so the swipe is read here; on the last photo a left swipe is the native snap to
+      the shop and only a right swipe (back a photo) is read here. Up/down stays the feed's. */
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const a = touch.current; touch.current = null; if (!a) return;
+    const t = e.changedTouches[0]; const dx = t.clientX - a.x, dy = t.clientY - a.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && k < last) setPic(k + 1);
+    else if (dx > 0 && k > 0 && (lay.current?.scrollLeft ?? 0) < 4) setPic(k - 1);
   };
   const action = () => {
     if (p.sold || p.sizes) return router.push(`/p/${p.id}`);
@@ -145,15 +164,17 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   return (
     <>
       <div className={s.lay} ref={lay} onScroll={onLay}>
-        {/* 1 · Product: the photo full screen (FIXES 11.1), no sticker (FIXES 13.3) */}
-        <div className={s.pan}>
-          <div className={s.photos} onClick={tapPhoto} aria-hidden="true">
+        {/* 1 · Product: the photo full screen (FIXES 11.1), no sticker (FIXES 13.3). On the last photo the photo and its
+            shades end 22px early, so the shop under it peeks at the right edge (FIXES 14.1). */}
+        <div className={`${s.pan} ${s.panProduct} ${panel === 0 ? s.panUp : ''} ${onLast ? '' : s.panPhotos}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <div className={`${s.photos} ${onLast ? s.photosPeek : ''}`} aria-hidden="true">
             {photos.map((u, i) => (
               <Img key={p.id + i} src={u} eager={active && i === 0} alt="" className={`${s.hero} ${i === k ? s.heroOn : ''}`} />
             ))}
+            <div className={s.shadeTop} /><div className={s.shadeBottom} />
           </div>
           <span className="sr-only">{`${p.title} by ${m.name}, photo ${k + 1} of ${photos.length}`}</span>
-          <div className={s.shadeTop} /><div className={s.shadeBottom} />
+          {onLast ? <div className={s.peekCover} aria-hidden="true" /> : null}
           <div className={s.who}>
             <StoryAvatar m={m} size={44} onNoVideo={() => go(1)} />
             <div className="grow minw0">
@@ -165,9 +186,7 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
               <span className={s.meta12}>{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span>
             </div>
           </div>
-          {photos.length > 1 ? (
-            <div className={s.dots} aria-hidden="true">{photos.map((_, i) => <span key={i} className={i === k ? s.dotOn : ''} />)}</div>
-          ) : null}
+          {photos.length > 1 ? <Squares p={p} n={photos.length} k={k} pick={setPic} openAll={() => setAll(3)} /> : null}
           <div className={`g ${s.bar}`}>
             <button type="button" className={s.barText} onClick={() => setDetails(true)} aria-label={`${p.title}, ${formatEUR(p.priceCents)}. Details`}>
               <span key={`t${p.id}`} className={`ptitle ${s.barTitle} ${s.swap}`}>{p.title}</span>
@@ -180,7 +199,7 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
         </div>
 
         {/* 2 · the maker's shop (FIXES 13.6 / 13.9) */}
-        <div className={`${s.pan} ${s.panDark}`}>
+        <div className={`${s.pan} ${s.panDark} ${s.panShop}`}>
           {panel === 1 || active ? <Shop item={item} active={active && panel === 1} onPick={(id) => { setPid(id); setPic(0); go(0); }} /> : null}
         </div>
       </div>
@@ -188,8 +207,58 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
       <div className={s.top}>
         <Tabs labels={['Product', shopName(m)]} on={panel} go={go} line={line} tabRefs={tabRefs} />
       </div>
+      {all != null ? createPortal(<AllPhotos p={p} photos={photos} start={all} onClose={(i) => { setPic(i); setAll(null); }} />, document.body) : null}
       {details ? createPortal(<Details p={p} m={m} added={added} label={label} action={action} onClose={() => setDetails(false)} />, document.body) : null}
     </>
+  );
+}
+
+/** FIXES 14.1: squares of this piece's photos under the maker row. 48×48, radius 10, gap 6; selected = 2px butter ring,
+    others 85%. More than 4 photos: 3 squares and a darkened 4th with "+N" that opens all photos full screen. */
+function Squares({ p, n, k, pick, openAll }: { p: Product; n: number; k: number; pick: (i: number) => void; openAll: () => void }) {
+  const more = n > 4;
+  const shown = more ? 3 : n;
+  return (
+    <div className={s.squares}>
+      {Array.from({ length: shown }, (_, i) => (
+        <button key={i} type="button" className={`${s.sq} ${i === k ? s.sqOn : ''}`} aria-label={`Photo ${i + 1} of ${n}`} aria-pressed={i === k} onClick={() => pick(i)}>
+          <Img small src={p.images[i]} alt="" />
+        </button>
+      ))}
+      {more ? (
+        <button type="button" className={`${s.sq} ${s.sqMore} ${k >= 3 ? s.sqOn : ''}`} aria-label={`All ${n} photos`} onClick={openAll}>
+          <Img small src={p.images[3]} alt="" /><span className={s.sqN}>+{n - 3}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** All photos of a piece full screen (the "+N" square, FIXES 14.1). Sideways snap, one photo per swipe.
+    ✕, Back and Esc close it on the photo you were looking at. */
+function AllPhotos({ p, photos, start, onClose }: { p: Product; photos: string[]; start: number; onClose: (i: number) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(start);
+  const [on, setOn] = useState(false);
+  const at = useRef(start);
+  useEffect(() => {
+    const r = row.current; if (r) r.scrollLeft = start * r.clientWidth;
+    requestAnimationFrame(() => setOn(true));
+    window.history.pushState({ uPhotos: true }, '');
+    const pop = () => onClose(at.current);
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') window.history.back(); };
+    window.addEventListener('popstate', pop); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${p.title}, all photos`} className={`${s.all} ${on ? s.allOn : ''}`}>
+      <div ref={row} className={s.allRow} onScroll={(e) => { const r = e.currentTarget; const n = Math.round(r.scrollLeft / r.clientWidth); at.current = n; if (n !== i) setI(n); }}>
+        {p.images.map((u, n) => <div key={n} className={s.allPic}><Img src={u} alt={`${p.title}, photo ${n + 1} of ${photos.length}`} eager={n === start} /></div>)}
+      </div>
+      <button type="button" className={`ic ${s.allClose}`} aria-label="Close photos" onClick={() => window.history.back()}><Icon name="close" /></button>
+      <span className={`num ${s.allCount}`}>{i + 1} / {photos.length}</span>
+    </div>
   );
 }
 

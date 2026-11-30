@@ -16,7 +16,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://younglift-delta.vercel.app'),
   title: { default: 'Uplift · A community of upcoming makers', template: '%s · Uplift' },
   description: DESCRIPTION,
-  icons: { icon: '/brand/uplift-logo-black.svg', apple: '/brand/uplift-logo-cream-bg.svg' },
+  icons: { icon: '/brand/uplift-logo-black.svg', apple: '/brand/uplift-apple-touch-icon.png' },
+  // FIXES 14.4: added to the Home Screen it opens full screen; the photo runs under the clock (pages pad with
+  // env(safe-area-inset-top)). Manifest: app/manifest.ts.
+  appleWebApp: { capable: true, title: 'Uplift', statusBarStyle: 'black-translucent' },
   openGraph: { type: 'website', siteName: 'Uplift', title: 'Uplift · A community of upcoming makers', description: DESCRIPTION, images: [{ url: '/img/studio-table.jpg', alt: 'A maker’s studio table' }] },
   twitter: { card: 'summary_large_image', title: 'Uplift', description: DESCRIPTION, images: ['/img/studio-table.jpg'] },
 };
@@ -25,7 +28,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#665e58',
+  themeColor: '#141517',  /* = --u-graphite (FIXES 14.4): Safari's status-bar strip is graphite, not brown */
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

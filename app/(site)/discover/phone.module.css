@@ -1,17 +1,27 @@
-/* Phone For you (FIXES P13, reference screens/png/p13-final.jpg). One 16px grid: every element 16px from the edge.
-   Top: tabs in a 48px row. Bottom stack from the bottom: nav 0–50 (FIXES 13.10) → 12 → bar 64 → 14 → dots 6 → 14 →
-   maker row 44 (top at 204). Safe zone (--u-safe-*) = 56 … height − 212. */
-.feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;background:var(--u-bg);z-index:1}
+/* Phone For you (FIXES P13 + P14, reference screens/png/p14-graphite.jpg). One 16px grid: every element 16px from the edge.
+   Top: tabs in a 48px row. Bottom stack from the bottom: nav 0–50 (FIXES 13.10) → 12 → bar 64 → 8 → photo squares 48 →
+   8 → maker row 44 (top at 234). Safe zone (--u-safe-*) = 56 … height − 242. Graphite chrome, brown piece bar (14.3). */
+.feed{position:fixed;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;background:var(--u-graphite-base);z-index:1}
 .feed::-webkit-scrollbar,.lay::-webkit-scrollbar,.shop::-webkit-scrollbar{display:none}
 .mk{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 .ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.7);transform:scale(1.1)}
 .lay{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pan{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;contain:paint}
-.panDark{background:var(--u-panel)}
+.panDark{background:var(--u-graphite)}  /* the shop page: graphite (FIXES 14.3) */
+/* FIXES 14.1: the shop starts 22px before the right edge, under the product panel; on the last photo the photo ends
+   22px early so the shop's edge peeks. Whichever panel you are on is on top. Before the last photo the product panel
+   does not scroll sideways (pan-y): a sideways swipe changes the photo instead (PhoneFeed onTouchEnd). */
+.panProduct{z-index:1}
+.panShop{margin-left:-22px;z-index:1}
+.panUp{z-index:2}
+.panPhotos{touch-action:pan-y}
 
 /* the photo (DISCOVER.md 1.5, FIXES 11.1): full screen, never shrunk, no blur frame. Its centre sits at the centre of
    the safe zone. FIXES 13.8: one layer per photo of this piece, 200ms cross-fade, no slide. */
-.photos{position:absolute;inset:0;z-index:1;cursor:pointer}
+.photos{position:absolute;inset:0;z-index:1}
+.photosPeek{clip-path:inset(0 22px 0 0)}
+/* the peeking strip shows the top of the shop (her video); below it only the shop's graphite, no cut-off letters */
+.peekCover{position:absolute;right:0;top:calc(400px + var(--t));bottom:0;width:22px;z-index:2;background:var(--u-graphite);pointer-events:none}
 .hero{position:absolute;left:0;width:100%;max-width:none;object-fit:cover;display:block;opacity:0;transition:opacity 200ms var(--u-ease);
   top:calc(var(--u-safe-top) + var(--t) - var(--u-safe-bottom) - var(--b));
   height:calc(100% + var(--u-safe-bottom) + var(--b) - var(--u-safe-top) - var(--t))}
@@ -20,8 +30,8 @@
 .swap{animation:swap 250ms var(--u-ease) both}
 @keyframes swap{from{opacity:0}to{opacity:1}}
 /* FIXES 13.3 readability: soft shade behind the text, tokens only */
-.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));z-index:5;pointer-events:none;background:var(--u-shade-top)}
-.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:5;pointer-events:none;background:var(--u-shade-bottom)}
+.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));pointer-events:none;background:var(--u-shade-top)}
+.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;background:var(--u-shade-bottom)}
 
 /* tabs: one fixed row, 48 high, centred (the bag sits on it, right) */
 .top{position:absolute;left:0;right:0;top:var(--t);height:48px;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -32,20 +42,35 @@
 .tabLine{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:1px;background:var(--u-accent);pointer-events:none}  /* glides with the finger (FIXES 10.1) */
 
 /* maker row: avatar 36 in the story ring (44 with the ring), name Rock Salt 16 · Follow (a word, no pill) */
-.who{position:absolute;left:16px;right:16px;bottom:calc(160px + var(--b));height:44px;z-index:8;display:flex;align-items:center;gap:10px}
+.who{position:absolute;left:16px;right:16px;bottom:calc(190px + var(--b));height:44px;z-index:8;display:flex;align-items:center;gap:10px}
 .whoLine{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
-.name16{background:none;border:0;padding:0;color:var(--u-ink);font-family:var(--u-hand);font-size:16px;line-height:1.3;cursor:pointer;overflow:hidden;text-overflow:ellipsis;min-width:0;position:relative}
-.name16::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.who .name16{background:none;border:0;padding:0;color:var(--u-ink);font-family:var(--u-hand);font-size:16px;line-height:1.3;cursor:pointer;overflow:hidden;text-overflow:ellipsis;min-width:0;position:relative}
+.who .name16::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 .sep{color:var(--u-ink);font-size:13px}
 .fw{position:relative;background:none;border:0;padding:0;font:700 13px/1.3 var(--u-ui);color:var(--u-accent);cursor:pointer;flex-shrink:0;transition:color var(--u-dur-hover) var(--u-ease)}
 .fw::after{content:'';position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
 .fwOn{color:var(--u-ink-70)}
 .meta12{display:block;font-size:12px;color:var(--u-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* FIXES 13.8: dots 14 above the bar; current = 18×6 pill in cream */
-.dots{position:absolute;left:16px;right:16px;bottom:calc(140px + var(--b));height:6px;z-index:8;display:flex;justify-content:center;gap:6px;pointer-events:none}
-.dots span{width:6px;height:6px;border-radius:var(--u-r-pill);background:var(--u-ink-45);transition:width 200ms var(--u-ease),background-color 200ms var(--u-ease)}
-.dots .dotOn{width:18px;background:var(--u-ink)}
+/* FIXES 14.1: squares of this piece's photos, 8 above the bar (replace the 13.8 dots). Selected = 2px butter ring. */
+.squares{position:absolute;left:16px;bottom:calc(134px + var(--b));height:48px;z-index:8;display:flex;gap:6px}
+.sq{position:relative;width:48px;height:48px;padding:0;border:0;border-radius:10px;background:var(--u-graphite-glass);opacity:.85;cursor:pointer;flex-shrink:0;
+  transition:opacity var(--u-dur-ui) var(--u-ease),box-shadow var(--u-dur-ui) var(--u-ease),transform var(--u-dur-press) var(--u-ease)}
+.sq img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.sq:active{transform:scale(.97)}
+.sqOn{opacity:1;box-shadow:0 0 0 2px var(--u-accent)}
+.sqMore{opacity:1}
+.sqN{position:absolute;inset:0;border-radius:10px;background:var(--u-square-dim);color:var(--u-ink);font:700 15px/1 var(--u-ui);display:flex;align-items:center;justify-content:center}
+
+/* all photos full screen (the "+N" square) */
+.all{position:fixed;inset:0;z-index:70;background:var(--u-graphite);opacity:0;transition:opacity var(--u-dur-panel) var(--u-ease)}
+.allOn{opacity:1}
+.allRow{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.allRow::-webkit-scrollbar{display:none}
+.allPic{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
+.allPic img{width:100%;max-width:none;max-height:100%;object-fit:contain;display:block}
+.allClose{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--u-ink);background:var(--u-graphite-glass)}
+.allCount{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center;font:600 13px/1 var(--u-ui);color:var(--u-ink)}
 
 /* the bar: glass, 64 high, full title on one line, "68€ · Details ›", Add to bag 46 */
 .bar{position:absolute;left:16px;right:16px;bottom:calc(62px + var(--b));z-index:8;border-radius:22px;padding:8px 8px 8px 16px;height:64px;display:flex;align-items:center;gap:10px}
@@ -59,7 +84,7 @@
 .shop{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior-y:contain}
 .vid{position:relative;height:calc(400px + var(--t));overflow:hidden;cursor:pointer}
 .vidShade{position:absolute;left:0;right:0;top:0;height:calc(96px + var(--t));pointer-events:none;background:var(--u-shade-top)}
-.vidFade{position:absolute;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:linear-gradient(transparent,var(--u-panel))}
+.vidFade{position:absolute;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:linear-gradient(transparent,var(--u-graphite))}
 .cap{position:absolute;left:16px;right:16px;bottom:58px;margin:0;font:600 17px/1.35 var(--u-ui);color:var(--u-ink);text-shadow:var(--u-text-shadow);z-index:3}
 .vidProg{position:absolute;left:16px;right:16px;bottom:44px;z-index:3}
 .soundPill{position:absolute;right:16px;top:calc(56px + var(--t));height:32px;padding:0 12px;border:0;border-radius:var(--u-r-pill);background:var(--u-sound-pill);color:var(--u-ink);display:flex;align-items:center;gap:6px;font:600 12px/1 var(--u-ui);cursor:pointer;z-index:4}
@@ -70,7 +95,7 @@
 .name22{display:block;font-size:22px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rate{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--u-mute);white-space:nowrap;margin-top:1px}
 .rate svg{color:var(--u-accent)}
-.msg{width:40px !important;height:40px !important;min-height:40px;flex-shrink:0;position:relative}
+.msg{width:40px !important;height:40px !important;min-height:40px;flex-shrink:0;position:relative;background:var(--u-graphite-glass) !important}  /* round icon button, graphite (14.3) */
 .msg::after{content:'';position:absolute;inset:-2px}
 .followCta{height:40px;min-height:40px;padding:0 18px;flex-shrink:0;position:relative}
 .followCta::after{content:'';position:absolute;left:0;right:0;top:-2px;bottom:-2px}
@@ -81,7 +106,7 @@
 .work img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;display:block}
 .workText{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px}
 .workText b{font-weight:600;flex-shrink:0}
-.shopShade{position:absolute;left:0;right:0;top:0;height:calc(72px + var(--t));z-index:10;pointer-events:none;background:linear-gradient(var(--u-panel) 75%,transparent);opacity:0;transition:opacity var(--u-dur-ui) var(--u-ease)}
+.shopShade{position:absolute;left:0;right:0;top:0;height:calc(72px + var(--t));z-index:10;pointer-events:none;background:linear-gradient(var(--u-graphite) 75%,transparent);opacity:0;transition:opacity var(--u-dur-ui) var(--u-ease)}
 .shopShadeOn{opacity:1}
 
 /* piece details: full-height page sliding up */
@@ -108,4 +133,4 @@
 
 .end{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;text-align:center}
 .endTitle{font-size:22px;line-height:1.15}  /* FIXES 10.4: only the gap between the title lines */
-@media (prefers-reduced-motion:reduce){.swap,.page,.hero,.dots span{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.swap,.page,.hero,.sq,.all{animation:none;transition:none}.sq:active{transform:none}}

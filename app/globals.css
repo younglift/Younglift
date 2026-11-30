@@ -20,7 +20,13 @@
   --u-ink:#fffaed;                                  /* text on glass */
   --u-mute:rgba(255,250,237,.78);                   /* secondary text */
   --u-ink-60:rgba(255,250,237,.6);                  /* inactive bottom-nav items: cream 60% (Matas, FIXES 13.1) */
-  --u-nav-bg:rgba(22,16,11,.96); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: solid dark ~96%, cream 8% top hairline (FIXES 13.10) */
+  /* Graphite chrome around photos (Matas option A, FIXES 14.3, reference p14-graphite.jpg): bottom nav, shades over photos,
+     round buttons, the For you base. The piece bar stays the warm brown glass (.g / --u-glass). */
+  --u-graphite:#141517;                             /* bottom nav (97%), theme-color, html background, the shop page */
+  --u-graphite-shade:rgb(16 17 20);                 /* the colour of the top and bottom shades over photos */
+  --u-graphite-glass:rgb(20 21 24 / .55);           /* bag circle and round icon buttons on For you / the shop */
+  --u-graphite-base:#5d5e60;                        /* For you base where no photo covers it */
+  --u-nav-bg:rgb(20 21 23 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
   --u-line:rgba(255,250,237,.16);                   /* dividers */
   --u-accent:#f3d27a;                               /* butter: the only accent (selected, active dot, progress) */
   --u-on-accent:#2a1a10;                            /* text on butter / cream */
@@ -42,12 +48,14 @@
   --u-scrim:#000;                                   /* swipe overlay under the leaving panel (FIXES 10.1) */
   --u-pan-shadow:-12px 0 24px rgb(0 0 0 / .35);     /* leading edge of the incoming panel */
   /* Discover v3 product safe zone (Matas 2026-11-25, DISCOVER.md 1.5): the piece stays between these */
-  --u-safe-top:56px; --u-safe-bottom:212px;  /* FIXES 13.3: zone between the tabs (48 + 8) and the maker row (bottom stack nav 50 · 12 · bar 64 · 14 · dots 6 · 14 · maker row 44 → top 204; − 8) */
-  /* For you readability shades (Matas, FIXES 13.3): 96px behind the tabs, bottom 46% behind maker row, dots, bar, nav */
-  --u-shade-top:linear-gradient(rgba(28,22,18,.45),rgba(28,22,18,0));
-  --u-shade-bottom:linear-gradient(rgba(28,22,18,0),rgba(28,22,18,.55) 55%,rgba(28,22,18,.7));
+  --u-safe-top:56px; --u-safe-bottom:242px;  /* FIXES 14.1: zone between the tabs (48 + 8) and the maker row (bottom stack nav 50 · 12 · bar 64 · 8 · photo squares 48 · 8 · maker row 44 → top 234; + 8) */
+  /* For you readability shades (Matas, FIXES 13.3): 96px behind the tabs, bottom 46% behind maker row, squares, bar, nav.
+     Graphite since FIXES 14.3 (= --u-graphite-shade rgb 16 17 20, same alphas as before). */
+  --u-shade-top:linear-gradient(rgb(16 17 20 / .45),rgb(16 17 20 / 0));
+  --u-shade-bottom:linear-gradient(rgb(16 17 20 / 0),rgb(16 17 20 / .55) 55%,rgb(16 17 20 / .7));
   --u-ink-70:rgba(255,250,237,.7);                  /* "Following" word in the For you maker row (13.3) */
-  --u-ink-45:rgba(255,250,237,.45);                 /* photo dots, not current (13.8) */
+  --u-ink-45:rgba(255,250,237,.45);                 /* photo dots, not current (13.8; dots removed in 14.1) */
+  --u-square-dim:rgb(16 17 20 / .55);              /* the darkened 4th photo square with "+N" (FIXES 14.1) */
   --u-ink-30:rgba(255,250,237,.3);                  /* watched story ring (FIXES 13.7) */
   --u-story-ring:conic-gradient(from 210deg,var(--u-accent),var(--u-cta-edge),var(--u-accent));  /* unwatched story (FIXES 13.7) */
   --u-text-shadow:0 1px 8px rgb(0 0 0 / .35);       /* captions on video (FIXES 13.6) */
@@ -59,6 +67,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
+html{background:var(--u-graphite)}  /* FIXES 14.4: same as theme-color, so Safari's strip above the page is graphite, not brown */
 body{margin:0;background:var(--white);color:var(--ink);font-family:var(--body);font-size:15px}
 a{color:inherit}
 button{font:inherit;color:inherit}

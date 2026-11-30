@@ -15,7 +15,7 @@
 @keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 .layer{position:fixed;inset:0;z-index:80;pointer-events:none}
-.full{position:fixed;inset:0;overflow:hidden;background:var(--u-panel);pointer-events:auto;touch-action:none}
+.full{position:fixed;inset:0;overflow:hidden;background:var(--u-graphite);pointer-events:auto;touch-action:none}
 .chrome{position:absolute;inset:0;opacity:0;transition:opacity var(--u-dur-ui) var(--u-ease)}
 .chromeOn{opacity:1}
 .shadeTop{position:absolute;left:0;right:0;top:0;height:calc(110px + env(safe-area-inset-top,0px));background:var(--u-shade-top);pointer-events:none}
