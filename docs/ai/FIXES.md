@@ -331,6 +331,8 @@ Matas: "scrolling is nice and it is clearer now", but: the piece's photos are go
   - In a normal Safari tab the area under the clock always belongs to the browser; that is expected. Make the site open full screen when added to the Home Screen: add a web app manifest (`display: standalone`, name "Uplift", graphite `theme_color`/`background_color`, icons from `public/brand/`), `apple-mobile-web-app-capable` + `apple-mobile-web-app-status-bar-style: black-translucent`, and pad the top bar with `env(safe-area-inset-top)` so the photo runs under the clock.
   Proof: iPhone Safari tab: the strip above the page is near-black, not brown. Added to Home Screen: the photo reaches the top edge, tabs sit below the clock.
 
+- [ ] **14.5 Same for every piece, not just the examples** (Matas). Every piece in `lib/data/mock-data.ts` (19 today) and every piece a maker adds later uses the same For you screen: tall hero photo with the piece in the safe zone, squares of its own photos, graphite chrome with the brown piece bar, maker name in Rock Salt. Pieces with one photo: no squares, a swipe goes straight to the shop. Proof: scroll through **all** 19 pieces on the phone and check each one against `p14-graphite.jpg`; list any piece that looks off under the group.
+
 Order: 14.2 → 14.4 → 14.3 → 14.1. Not a flow change (13 already moved to one piece per screen); build straight away. QUALITY loop, then Matas tests on his iPhone.
 
 ---
