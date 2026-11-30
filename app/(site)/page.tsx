@@ -11,14 +11,14 @@ import { FollowButton, SaveButton, useAddToBag } from '@/components/u/Bits';
 import { openBag } from '@/components/u/Nav';
 import { Back, Chevron } from '@/components/u/Icons';
 import MakerProfile, { makerMeta } from '@/components/u/MakerProfile';
-import Sticker from '@/components/u/Sticker';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import s from './discover/discover.module.css';
 import Img from '@/components/u/Img';
 import { washSrc } from '@/lib/img';
 import Icon from '@/components/u/Icon';
-import PhoneFeed from './discover/PhoneFeed';
+import PhoneFeed, { shopName } from './discover/PhoneFeed';
+import { StoryAvatar } from '@/components/u/Story';
 
 function pieceMeta(p: Product) {
   const first = p.oneOfAKind ? '1 of 1' : p.madeToOrder ? 'Made to order' : p.subtitle ?? (p.madeCount > 1 ? `${p.freeStock ?? p.stock} left` : '');
@@ -27,11 +27,6 @@ function pieceMeta(p: Product) {
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
 const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
 
-/** Name, price, Add to bag, Save, "More from …" (piece step, phone and desktop). */
-function stickerPair(item: FeedItem, p: Product) {
-  if (item.reason === 'surprise') return { mk: undefined, up: 'picked_for_you' as const };
-  return p.stickers?.maker ? { mk: p.stickers.maker, up: undefined } : { mk: undefined, up: p.stickers?.uplift };
-}
 
 /** Makers away from the screen render only their photo (no glass, no extra images): FIXES 1.1/1.2. */
 /** One piece per screen under the 100px top bar (FIXES 13.2; was one maker per screen). */
@@ -154,7 +149,6 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
   const photos = p.hero?.wide ? [p.hero.wide, ...p.images.slice(1)] : p.images;
   const n = photos.length;
   const k = ((pic % n) + n) % n;
-  const { mk, up } = stickerPair(item, p);
   const added = inBag.has(p.id);
   const action = () => {
     if (p.sold || p.sizes) return router.push(`/p/${p.id}`);
@@ -165,12 +159,11 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
   const poster = m.video?.posterUrl ?? m.portraitUrl;
   return (
     <div className={s.dgrid}>
-      {/* the piece: big photo, nothing over it but one sticker, arrows and dots */}
+      {/* the piece: big photo, nothing over it but arrows and dots (FIXES 13.3: no stickers on For you for now) */}
       <div className={s.dphoto}>
         <Link href={`/p/${p.id}`} aria-label={`Open ${p.title}`} className={s.dphotoLink}>
           {photos.map((u, i) => <Img key={u + i} src={u} alt={i === k ? `${p.title} by ${m.name}` : ''} eager={active && i === 0} className={`${s.dimg} ${i === k ? s.dimgOn : ''}`} />)}
         </Link>
-        {mk ? <span className={s.dstk}><Sticker k={mk} city={m.city} width={150} /></span> : up ? <span className={s.dstk}><Sticker k={up} width={150} tilt={6} /></span> : null}
         {n > 1 ? (
           <>
             <button type="button" className={`ic gs ${s.dprev}`} aria-label="Previous photo" onClick={() => setPic(k - 1)}><Back size={18} /></button>
@@ -189,8 +182,8 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
       {/* the card */}
       <div className={`g ${s.dside}`}>
         <div className={s.dwho}>
-          <Link href={`/m/${m.slug}`} className={s.dwhoLink} aria-label={`${m.name}’s profile`}>
-            <Img small src={m.portraitUrl} alt="" className={`u-avatar ${s.dav}`} />
+          <StoryAvatar m={m} size={60} onNoVideo={() => router.push(`/m/${m.slug}`)} />
+          <Link href={`/m/${m.slug}`} className={s.dwhoLink} aria-label={shopName(m)}>
             <span className="grow minw0"><span className={`hand ${s.dname}`}>{m.name}</span><span className="m t-small">{item.reason === 'surprise' ? 'Picked for you · new to you' : makerMeta(m)}</span></span>
           </Link>
           <FollowButton m={m} className={`sec gs ${s.dfollow}`} />
@@ -209,7 +202,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
         </button>
         <div className={s.dmoreHead}>
           <span className="lbl">More from {m.name}</span>
-          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">Profile →</Link>}
+          {item.reason === 'surprise' ? <button type="button" className="link m t-small" onClick={() => hideMaker(m.id)}>Not for me</button> : <Link href={`/m/${m.slug}`} className="link m t-small">{shopName(m)} →</Link>}
         </div>
         <div className={s.dthumbs}>
           {item.products.slice(0, 4).map((x, i) => (

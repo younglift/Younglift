@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { Category, Maker, Product } from '@/lib/types';
 import { getMakers, search } from '@/lib/data';
@@ -13,11 +14,13 @@ import Filters, { EMPTY, activeCount, applyFilters, type F } from './Filters';
 import s from './explore.module.css';
 import Img from '@/components/u/Img';
 import Icon from '@/components/u/Icon';
+import { StoryAvatar } from '@/components/u/Story';
 
 const SORTS = [['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']] as const;
 
 /** 05 Category or search results: sub-type chips, Filter (sheet on phone, side panel on desktop), Sort. */
 export default function Results({ title, category, q }: { title: string; category?: Category; q?: string }) {
+  const router = useRouter();
   const [res] = useData(() => search(q ?? '', { category }), [q, category]);
   const [makers] = useData(getMakers);
   const [kind, setKind] = useState('All');
@@ -49,7 +52,7 @@ export default function Results({ title, category, q }: { title: string; categor
               <div className="u-head"><h1 className="hand">{title}</h1><span className="m desk-only">{summary}</span></div>
             </div>
             {foundMakers.length ? (
-              <div className={s.makers}>{foundMakers.map((m) => <Link key={m.id} href={`/m/${m.slug}`} className="gs"><Img small src={m.portraitUrl} alt="" className="u-avatar" /><span className="hand t-small">{m.name}</span><span className="m t-meta">{m.city}</span></Link>)}</div>
+              <div className={s.makers}>{foundMakers.map((m) => <div key={m.id} className={`gs ${s.maker}`}><StoryAvatar m={m} size={44} onNoVideo={() => router.push(`/m/${m.slug}`)} /><Link href={`/m/${m.slug}`} className={s.makerLink}><span className="hand t-small">{m.name}</span><span className="m t-meta">{m.city}</span></Link></div>)}</div>
             ) : null}
             {kinds.length > 2 ? <div className={`chips scroll ${s.kinds}`}>{kinds.map((k) => <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}</div> : null}
             <div className={s.tools}>

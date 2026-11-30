@@ -10,7 +10,9 @@
 .feed{gap:16px}
 .side{display:none}
 .mk{display:flex;align-items:center;gap:12px;min-height:60px;background:none;border:0;padding:8px 0;color:var(--u-ink);text-align:left;cursor:pointer;width:100%}
-.mk + .mk{border-top:1px solid var(--u-line)}
+.mkRow{display:flex;align-items:center;gap:12px}
+.mkRow + .mkRow{border-top:1px solid var(--u-line)}
+.mkRow .mk{flex:1;min-width:0}
 .mk[aria-pressed="true"] :global(.hand){color:var(--u-accent)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--u-accent);flex-shrink:0}
 .follow{min-height:44px;font-weight:600}

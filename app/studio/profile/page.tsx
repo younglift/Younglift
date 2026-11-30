@@ -86,7 +86,7 @@ export default function StudioProfile() {
                 <label className="fld"><span className="lbl">Your name</span><input className="inp" value={d.name} onChange={(e) => set({ name: e.target.value })} /></label>
                 <label className="fld"><span className="lbl">Studio name</span><input className="inp" value={d.studio} onChange={(e) => set({ studio: e.target.value })} /><span className="m t-meta">Optional</span></label>
                 <div className="fld"><span className="lbl">How should buyers refer to you?</span><div className="chips">{PRONOUNS.map((x) => <button key={x} type="button" className="chip" aria-pressed={(d.pronouns ?? 'they') === x} onClick={() => set({ pronouns: x })}>{x}</button>)}</div></div>
-                <label className="fld"><span className="lbl">One line about your work</span><textarea className="inp" rows={2} maxLength={140} value={d.tagline} onChange={(e) => set({ tagline: e.target.value })} /><span className="m t-meta">{d.tagline.length} / 140</span></label>
+                <label className="fld"><span className="lbl">One line about your work</span><textarea className="inp" rows={2} maxLength={80} value={d.tagline} onChange={(e) => set({ tagline: e.target.value.slice(0, 80) })} /><span className="m t-meta">{d.tagline.length} / 80</span></label>
                 <label className="fld"><span className="lbl">About you</span><textarea className="inp" rows={3} value={d.bio} onChange={(e) => set({ bio: e.target.value })} /></label>
                 <label className="fld"><span className="lbl">City</span><input className="inp" value={d.city} onChange={(e) => set({ city: e.target.value })} /><span className="m t-meta">Shown on your profile and on “Made in” stickers.</span></label>
               </div>

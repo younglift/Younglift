@@ -47,13 +47,13 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 ### 1.3 No hint texts, use motion
 
 - No "Swipe ← …" labels anywhere.
-- First visit only: 1.2s after Discover opens, the panels bounce left (−64px, back, −18px, back, 1.6s total) so the next panel peeks out. Reduced motion: no bounce.
-- Tabs at the top ("Pieces · Story · About", **centred** like TikTok, active = 600 weight + 2px butter underline) show where you are.
+- First visit only (FIXES 13.3 / 13.8): 1.2s after For you opens, the feed nudges up 48px and back (the next piece peeks); then the second photo of the first piece shows for 0.6s. Reduced motion: none.
+- Tabs at the top (**Product · <Name>’s shop**, FIXES 13.9, **centred** like TikTok, Inter 13, active = 600 weight + 2px butter underline) show where you are.
 
 ### 1.4 Layout (one 16px grid; nothing may be off it)
 
 - Side margin **16px** for every element: tabs, maker row, sticker, bar, thumbs, next line, details page, profile panel.
-- Top: tabs at top 16 (centred) → 12 → maker row (avatar 40, name Rock Salt 17, meta 12, Follow pill 40 high).
+- **P13 (2026-11-30, reference `screens/png/p13-final.jpg`) replaces the rest of 1.4:** top = tabs row 48 high (bag on it). Bottom, from the bottom: nav 50 → 12 → bar 64 → 14 → photo dots 6 → 14 → maker row 44 (story-ring avatar 36, name Rock Salt 16 + “· Follow” as a word, City · Category 12). No sticker, no thumbs, no “Next” line. Tap the photo: right ⅔ next photo, left ⅓ previous. Sideways: Product → <Name>’s shop (FIXES 13.6).
 - Bottom, from the bottom: nav 0–50 (full-width bar, FIXES 13.10) → 12 → "Next" line 16 high → 12 → thumbs row 72 high → 10 → bar 64 high.
 - **Thumbs:** 4 exactly equal tiles, 8px gaps, row edges = bar edges. Selected = 2px butter ring drawn **inside** the tile (image scales to 90%), so no tile looks bigger or shifted.
 - **Bar ("the bubble"):** glass (`.g`), radius 22, height 64, padding 8 8 8 16. Line 1: title in Inter 600 16 (FIXES 13.5: piece titles are never Rock Salt), **always the full title, never an ellipsis**. Line 2: "68€ · Details ›" (price 600 14px, rest 12px). Right: Add to bag, 46px, cream with the hard bottom edge.
@@ -67,7 +67,7 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 ![](screens/png/03-discover-v3-safe-zone.jpg)
 
 - The product must never sit under the bar/thumbs (bottom) or the tabs/maker row (top).
-- Tokens in `app/globals.css`: `--u-safe-top:104px`, `--u-safe-bottom:246px`, 16px sides → zone x 16–374, y 104–598 (full-width nav 50 high since FIXES 13.10).
+- Tokens in `app/globals.css`: `--u-safe-top:56px`, `--u-safe-bottom:212px` (FIXES 13.3), 16px sides → zone x 16–374, y 56–632 on 390×844.
 - **Changed again 2026-11-25 22:30 (Matas, FIXES P11.1). This is the rule now; P10.2 is cancelled.** The photo is **full screen, never shrunk, never framed by a blur**, exactly like the reference above. The product lands in the safe zone because the photo itself is made for the screen: every piece has a **tall 9:16 hero** (`public/img/tall/<name>.jpg`, same photo with more background above and below) for the phone and a **wide 4:3 hero** (`public/img/wide/<name>.jpg`) for the desktop.
 - Phone placement (no blur layer at all): `object-fit: cover; position:absolute; left:0; width:100%; top: calc(var(--u-safe-top) - var(--u-safe-bottom)); height: calc(100% + var(--u-safe-bottom) - var(--u-safe-top))`. That puts the photo centre at the centre of the safe zone (y 343 on 390×844) on every screen height, with photo above and below to fill the whole screen.
 - Studio later (Supabase): when a maker uploads a photo, the server makes the tall and wide versions (AI outpaint, same as these) and shows them for approval with the safe-zone frame. Until then the mock uses the files from `scripts/fetch-hero-photos.mjs`. Pieces without a tall/wide hero use the normal photo with the same placement.
@@ -81,8 +81,8 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 
 Spec: `screens/desktop/03-discover.dc.html`.
 
-- Left: **one big photo of the current piece only**, cover, radius `--u-r-card`. Nothing over it except one sticker, ← → buttons and dots for **this piece's photos**.
-- Right: 400px glass card: maker row (avatar 52, name Rock Salt 22, city · category · rating, Follow) → title (Inter 600 26) + price → meta → Add to bag + save → "Watch Inez at work" video row ("Story · 0:24") → "More from Inez" (4 thumbs; click = becomes the big piece) + "Profile →" → "Next maker · Ceramics / Mara · Scroll ↓" pinned at the bottom.
+- Left: **one big photo of the current piece only**, cover, radius `--u-r-card`. Nothing over it except ← → buttons (no sticker since FIXES 13.3) and dots for **this piece's photos**.
+- Right: 400px glass card: maker row (avatar 52, name Rock Salt 22, city · category · rating, Follow) → title (Inter 600 26) + price → meta → Add to bag + save → "Watch Inez at work" video row ("Story · 0:24") → "More from Inez" (4 thumbs; click = becomes the big piece) + "Inez’s shop →" (FIXES 13.9) → "Next maker · Ceramics / Mara · Scroll ↓" pinned at the bottom.
 - Wheel / ↓ = next piece (FIXES 13.2, same mixed order as the phone). ← → keys = this piece's photos.
 - **Changed 2026-11-25 22:34 (Matas, FIXES P11.3): one maker per scroll on desktop too.** Not free scrolling like a shop: a wheel flick, trackpad swipe, ↓ or PageDown moves exactly one maker, and the page always stops with one maker filling the screen. This replaces Justinas's free scrolling from P7 (Matas asked for it; tell Justinas).
 - Desktop photo: the wide 4:3 hero, `object-fit: cover`, centred. The piece is never cut by the frame (Matas's screenshot: the granny bag was cropped top and bottom).

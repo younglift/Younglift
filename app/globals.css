@@ -42,7 +42,15 @@
   --u-scrim:#000;                                   /* swipe overlay under the leaving panel (FIXES 10.1) */
   --u-pan-shadow:-12px 0 24px rgb(0 0 0 / .35);     /* leading edge of the incoming panel */
   /* Discover v3 product safe zone (Matas 2026-11-25, DISCOVER.md 1.5): the piece stays between these */
-  --u-safe-top:104px; --u-safe-bottom:246px;  /* 13.10: full-width nav 50 high freed 20px */
+  --u-safe-top:56px; --u-safe-bottom:212px;  /* FIXES 13.3: zone between the tabs (48 + 8) and the maker row (top 204 − 8) */
+  --u-fy-shade-top:linear-gradient(rgba(28,22,18,.45),rgba(28,22,18,0));  /* For you: behind the tabs, 96px (FIXES 13.3) */
+  --u-fy-shade-bottom:linear-gradient(rgba(28,22,18,0),rgba(28,22,18,.55) 55%,rgba(28,22,18,.7));  /* For you: bottom 46% */
+  --u-ink-70:rgba(255,250,237,.7);                  /* "Following" word next to the maker name (FIXES 13.3) */
+  --u-ink-45:rgba(255,250,237,.45);                 /* photo dots (FIXES 13.8) */
+  --u-ink-30:rgba(255,250,237,.3);                  /* watched story ring (FIXES 13.7) */
+  --u-story-ring:conic-gradient(from 210deg,var(--u-accent),var(--u-cta-edge),var(--u-accent));  /* unwatched story (FIXES 13.7) */
+  --u-text-shadow:0 1px 8px rgb(0 0 0 / .35);       /* captions on video (FIXES 13.6) */
+  --u-sound-pill:rgba(0,0,0,.55);                   /* "Tap for sound" pill on the shop video (FIXES 13.6) */
   --u-panel:#30231a;                                /* solid dark panel: About, piece details (03-discover-v3) */
   /* motion (Matas FIXES 3.1): use only these */
   --u-dur-press:120ms; --u-dur-hover:150ms; --u-dur-ui:180ms; --u-dur-panel:260ms; --u-dur-step:300ms;

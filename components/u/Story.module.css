@@ -1,0 +1,30 @@
+/* Story video: avatar ring (FIXES 13.7) and the full-screen player (FIXES 13.6). Tokens only. */
+.av{position:relative;flex-shrink:0;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;display:block}
+.av img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;object-fit:cover;object-position:center 20%;display:block}
+/* the ring: 2px outside a 2px gap (the gap is the photo's own inset) */
+.fresh::before,.seen::before{content:'';position:absolute;inset:0;border-radius:50%;padding:2px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fresh::before{background:var(--u-story-ring)}
+.seen::before{background:var(--u-ink-30)}
+.none img{inset:0;width:100%;height:100%}
+.av::after{content:'';position:absolute;inset:-4px}  /* tap area ≥ 44 */
+
+.media{position:absolute;inset:0;width:100%;max-width:none;height:100%;object-fit:cover;display:block}
+.prog{height:3px;border-radius:2px;background:var(--u-track);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--u-ink);transform-origin:left;animation:prog linear infinite}
+@keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+.layer{position:fixed;inset:0;z-index:80;pointer-events:none}
+.full{position:fixed;inset:0;overflow:hidden;background:var(--u-panel);pointer-events:auto;touch-action:none}
+.chrome{position:absolute;inset:0;opacity:0;transition:opacity var(--u-dur-ui) var(--u-ease)}
+.chromeOn{opacity:1}
+.shadeTop{position:absolute;left:0;right:0;top:0;height:calc(110px + env(safe-area-inset-top,0px));background:var(--u-fy-shade-top);pointer-events:none}
+.shadeBottom{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--u-fy-shade-bottom);pointer-events:none}
+.close{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--u-ink);background:none}
+.sound{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--u-ink);background:var(--u-sound-pill)}
+.foot{position:absolute;left:16px;right:16px;bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+.name{display:block;font-size:18px;line-height:1.3}
+.quote{margin:8px 0 14px;font:600 20px/1.35 var(--u-ui);color:var(--u-ink);text-shadow:var(--u-text-shadow)}
+.fullProg{margin-bottom:8px}
+.time{font:500 12px var(--u-ui);color:var(--u-mute)}
+@media (prefers-reduced-motion:reduce){.prog span{animation:none}.chrome{transition:none}}

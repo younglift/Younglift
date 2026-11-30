@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CATEGORY_LABEL, getFollowing, getFollowingFeed, getMakers, toggleFollow } from '@/lib/data';
 import { ago, plural } from '@/lib/format';
@@ -7,10 +8,12 @@ import { useData } from '@/lib/useData';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
+import { StoryAvatar } from '@/components/u/Story';
 import fo from './following.module.css';
 
 /** 06 Following: your makers (stories row), what's new from them, unfollow in one tap. */
 export default function Following() {
+  const router = useRouter();
   const [followed] = useData(getFollowing);
   const [everyone] = useData(getMakers);
   const [feed] = useData(getFollowingFeed);
@@ -45,11 +48,13 @@ export default function Following() {
         <aside className={`g u-card ${fo.side}`} aria-label="Your makers">
           <span className="lbl">Your makers</span>
           {makers.filter((m) => m.isFollowing).map((m) => (
-            <button key={m.id} type="button" className={fo.mk} aria-pressed={only === m.id} onClick={() => setOnly(only === m.id ? null : m.id)}>
-              <Img small src={m.portraitUrl} alt="" className="u-avatar ph ph-40" />
+            <div key={m.id} className={fo.mkRow}>
+            <StoryAvatar m={m} size={48} onNoVideo={() => setOnly(only === m.id ? null : m.id)} />
+            <button type="button" className={fo.mk} aria-pressed={only === m.id} onClick={() => setOnly(only === m.id ? null : m.id)}>
               <span className="grow col"><span className="hand t-small">{m.name}</span><span className="m t-meta">{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span></span>
               {recent.has(m.id) ? <span className={fo.dot} aria-label="Something new" /> : null}
             </button>
+            </div>
           ))}
         </aside>
         <div className={`u-stack ${fo.feed}`}>
@@ -79,7 +84,7 @@ export default function Following() {
         <div className="g u-card u-stack phone-only">
           {makers.map((m) => (
             <div key={m.id} className="row">
-              <Img small src={m.portraitUrl} alt="" className="u-avatar ph ph-40" />
+              <StoryAvatar m={m} size={48} onNoVideo={() => router.push(`/m/${m.slug}`)} />
               <Link className="grow" href={`/m/${m.slug}`}><span className="hand t-body">{m.name}</span> <span className="m t-meta">{m.city}</span></Link>
               <button type="button" className="chip" aria-pressed={!!m.isFollowing} onClick={() => toggleFollow(m.id)}>{m.isFollowing ? 'Following' : '+ Follow'}</button>
             </div>
