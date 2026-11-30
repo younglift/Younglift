@@ -312,6 +312,27 @@ Done 2026-11-30 (Claude, branch `claude/p13-rest`, Justinas asked to finish P13 
 Checked: `npm run build`, `qa.mjs` 0 FAIL (warns are the old blurry ones); Playwright at iPhone 15 Pro 393×659 and 393×746, 390×844 and 1440×900: tabs centre y 24 = bag centre, maker row bottom = height − 160, dots 14 above the bar, bar bottom = height − 62; right taps 0→1→2 and stop on the last photo, left tap back; sideways lands on the shop; captions and progress run; full screen grows 400→659 in ~300ms and shrinks back to the 400 box on ✕; ring turns grey after watching; tapping a work shows it on Product; Follow word toggles; reduced motion shows the play button; desktop shows no sticker, the ring, “Inez’s shop →”, one piece per ↓; no console errors. Screenshots compared with `p13-final.jpg`, `p13-all-works.jpg`, `p13-photo-dots.jpg`.
 Open for Matas: (1) the demo has no video files yet, so the poster plays as a still with the captions and progress in time; a real file goes in `video.src` and the same player uses it. (2) 13.3 says tap avatar/name = shop, 13.7 says tap avatar = video: built as name → shop, avatar → video (no video → shop). (3) The Following page’s top filter row already uses a butter ring for “new posts”; left as it was, the story ring is on the “Your makers” lists. Say if it should change. (4) Not tested on a real iPhone here.
 
+## P14. Matas's iPhone test of P13 (2026-11-30 12:27)
+
+Matas: "scrolling is nice and it is clearer now", but: the piece's photos are gone (he wanted the squares kept), everything is too brown, and the top of the screen is a plain brown strip. Reference: `docs/design/screens/png/p14-graphite.jpg`.
+
+- [ ] **14.1 Photo squares are back (replaces the dots of 13.8).**
+  - Under the maker row: squares of **this piece's** photos, 48×48, radius 10, gap 6, left 16. Selected = 2px butter ring, others 85% opacity. Max 4: with more than 4 photos show 3 and a 4th darkened square with "+N" (Inter 700 15) that opens all photos full screen.
+  - Change photo: **tap a square** or **swipe sideways on the photo** (cross-fade 200ms). The squares follow. No dots any more.
+  - **After the last photo, the next sideways swipe opens the maker's shop** (13.6); one-photo pieces go straight to the shop. On the last photo the shop's edge peeks 22px at the right (no text). Tab underline moves to "Inez's shop". Swiping back returns to the last photo. Avatar, name and the "Inez's shop" tab also open the shop (as now).
+  - Tapping the big photo does nothing (no tap zones).
+- [ ] **14.2 Bug: maker name on the phone For you is Inter, must be Rock Salt.** `.phone_name16` overrides the `hand` font; maker names are always Rock Salt (CLAUDE.md fonts). Check every `name16`/`name22`-style class.
+- [ ] **14.3 Graphite instead of brown (Matas picked option A; "keep the Pearl drop earrings bar browner").**
+  - New tokens in `app/globals.css`: `--u-graphite: #141517` (bottom nav, 97%), `--u-graphite-shade: rgb(16 17 20)` for the top and bottom shades over photos (same alphas as now), `--u-graphite-glass: rgb(20 21 24 / .55)` for the bag circle and round icon buttons, page base `#5d5e60` where the base shows.
+  - **The piece bar (title, price, Add to bag) stays the warm brown glass it is now.** Only the chrome around it goes graphite. Cream text and butter accent stay.
+  - Apply to For you, the maker's shop and the bottom nav on every page. Other pages keep their look until Matas reviews them.
+- [ ] **14.4 Top of the screen: no brown strip.**
+  - `<meta name="theme-color">` is `#665e58` today, which paints Safari's status-bar area brown. Set it to the graphite (`#141517`), and keep `html` background the same, so the strip above the photo blends with the top shade.
+  - In a normal Safari tab the area under the clock always belongs to the browser; that is expected. Make the site open full screen when added to the Home Screen: add a web app manifest (`display: standalone`, name "Uplift", graphite `theme_color`/`background_color`, icons from `public/brand/`), `apple-mobile-web-app-capable` + `apple-mobile-web-app-status-bar-style: black-translucent`, and pad the top bar with `env(safe-area-inset-top)` so the photo runs under the clock.
+  Proof: iPhone Safari tab: the strip above the page is near-black, not brown. Added to Home Screen: the photo reaches the top edge, tabs sit below the clock.
+
+Order: 14.2 → 14.4 → 14.3 → 14.1. Not a flow change (13 already moved to one piece per screen); build straight away. QUALITY loop, then Matas tests on his iPhone.
+
 ---
 
 ## Why it ended up like this (so it doesn't happen again)
