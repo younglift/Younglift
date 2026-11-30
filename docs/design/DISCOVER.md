@@ -16,6 +16,8 @@ Spec (clickable): `screens/03-discover-v3.dc.html`. References use the real Rock
 
 > **Since FIXES 13.3 / 13.4 / 13.8 / 13.9 (2026-11-30) the phone For you screen is: tabs "Product · <Name>'s shop" at the top, one piece full screen, maker row ("Inez · Follow"), photo dots, the bar, the nav. Sideways = Product → <Name>'s shop (two panels, no Story panel). No sticker, no thumbs, no "Next" line.** Reference: `screens/png/p13-final.jpg`. Where §1.1–1.4 below still describe the old Pieces · Story · About screen, this note and FIXES P13 win.
 
+> **Since FIXES P14 (2026-11-30, reference `screens/png/p14-graphite.jpg`): photo squares instead of dots, under the maker row (48×48, radius 10, gap 6; selected = 2px butter ring, others 85%; more than 4 photos = 3 + a darkened "+N" square that opens all photos full screen). Swipe sideways = through the piece's photos (200ms cross-fade, the squares follow), and after the last photo on to <Name>'s shop; one-photo pieces go straight to the shop. On the last photo the shop's edge peeks 22px at the right. Tapping the big photo does nothing. Chrome around the photo is graphite (`--u-graphite*` tokens: nav, shades, bag circle, round buttons, the shop page); the piece bar stays the warm brown glass.**
+
 ### 1.1 The logic: the more interested you are, the deeper you go
 
 1. **Pieces** (what you land on): one piece full screen, sticker, the bar (title, price, Add to bag), 4 more of her pieces, "↓ Next: Mara · 1 of 1 pottery".
@@ -31,7 +33,8 @@ Tab names are neutral since FIXES 12.4 (2026-11-26): not every maker is a woman.
 |---|---|
 | Swipe **up / down** | next / previous piece (FIXES 13.2: one piece per screen, makers mixed: never the same maker twice in a row, at most 2 of one maker in any 8 while there are enough makers). Snap, one per swipe (`scroll-snap-stop: always`). |
 | Swipe **sideways** | Product → <Name>'s shop (FIXES 13.4; was Pieces → Story → About). Snap per panel. For you is a root tab, so there is no clash with iOS edge-swipe-back. |
-| **Tap** the photo | right ⅔ = next photo of this piece, left ⅓ = previous, no loop, 200ms cross-fade (FIXES 13.8). Dots show where you are. Taps change photos, swipes change page; they never mix. |
+| **Swipe sideways on the piece** (FIXES 14.1, replaces 13.8's taps) | next / previous photo of this piece (200ms cross-fade, the squares follow); after the last photo the next swipe is the native snap to <Name>'s shop, swiping back returns to the last photo. Before the last photo the panel is `touch-action: pan-y`, so the swipe changes the photo, never half a page. |
+| **Tap** a photo square | that photo (cross-fade). Tapping the big photo does nothing. |
 | ~~**Tap** a small piece~~ | removed with FIXES 13.3/13.8: the thumbs are gone, the dots are this piece's photos. |
 | **Tap** the title | Details slides up full height. ✕, Back, edge-swipe and swipe-down close it and return to the exact same piece and photo. |
 | **Tap** avatar / name | jump to <Name>'s shop. |
@@ -57,7 +60,7 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 
 - Side margin **16px** for every element: tabs, maker row, sticker, bar, thumbs, next line, details page, profile panel.
 - Top: one row 48 high with the tabs (centred) and the bag (right). Nothing else at the top.
-- Bottom, from the bottom (FIXES 13.3 / 13.8): nav 0–50 (full-width bar, FIXES 13.10) → 12 → bar 64 high → 14 → photo dots 6 high (6px dots cream 45%, current 18×6 cream pill; none for one photo) → 14 → maker row 44 high (story-ring avatar 36 = 44 with the ring, FIXES 13.7; tap avatar = her video full screen, tap name = her shop; name Rock Salt 16 "· Follow" Inter 700 13 butter, "City · Category" 12 under; Following = cream 70%). Shades: `--u-shade-top` 96px, `--u-shade-bottom` 46% of the screen.
+- Bottom, from the bottom (FIXES 14.1): nav 0–50 (full-width bar, FIXES 13.10) → 12 → bar 64 high → 8 → photo squares 48 high (none for one photo; the maker row stays where it is) → 8 → maker row 44 high (story-ring avatar 36 = 44 with the ring, FIXES 13.7; tap avatar = her video full screen, tap name = her shop; name Rock Salt 16 "· Follow" Inter 700 13 butter, "City · Category" 12 under; Following = cream 70%). Shades: `--u-shade-top` 96px, `--u-shade-bottom` 46% of the screen.
 - ~~**Thumbs:**~~ (removed on phone For you with FIXES 13.3 / 13.8; kept here for desktop "More from"): 4 exactly equal tiles, 8px gaps, row edges = bar edges. Selected = 2px butter ring drawn **inside** the tile (image scales to 90%), so no tile looks bigger or shifted.
 - **Bar ("the bubble"):** glass (`.g`), radius 22, height 64, padding 8 8 8 16. Line 1: title in Inter 600 16 (FIXES 13.5: piece titles are never Rock Salt), **always the full title, never an ellipsis**. Line 2: "68€ · Details ›" (price 600 14px, rest 12px). Right: Add to bag, 46px, cream with the hard bottom edge.
 - **Title length:** Studio "Add piece" title field has a hard limit of **20 characters** with a live counter ("19/20"). Shorten longer titles in the data.
@@ -71,7 +74,7 @@ Patterns are borrowed, not invented: TikTok/Reels (up = next), Instagram Stories
 ![](screens/png/03-discover-v3-safe-zone.jpg)
 
 - The product must never sit under the bar/thumbs (bottom) or the tabs/maker row (top).
-- Tokens in `app/globals.css`: `--u-safe-top:56px`, `--u-safe-bottom:212px`, 16px sides → zone x 16–374, y 56–632 on 390×844 (FIXES 13.3: only the tabs at the top; bottom stack nav 50 → 12 → bar 64 → 14 → dots 6 → 14 → maker row 44, zone ends 8px above the maker row).
+- Tokens in `app/globals.css`: `--u-safe-top:56px`, `--u-safe-bottom:242px`, 16px sides → zone x 16–374, y 56–602 on 390×844 (FIXES 14.1: only the tabs at the top; bottom stack nav 50 → 12 → bar 64 → 8 → squares 48 → 8 → maker row 44, zone ends 8px above the maker row).
 - **Changed again 2026-11-25 22:30 (Matas, FIXES P11.1). This is the rule now; P10.2 is cancelled.** The photo is **full screen, never shrunk, never framed by a blur**, exactly like the reference above. The product lands in the safe zone because the photo itself is made for the screen: every piece has a **tall 9:16 hero** (`public/img/tall/<name>.jpg`, same photo with more background above and below) for the phone and a **wide 4:3 hero** (`public/img/wide/<name>.jpg`) for the desktop.
 - Phone placement (no blur layer at all): `object-fit: cover; position:absolute; left:0; width:100%; top: calc(var(--u-safe-top) - var(--u-safe-bottom)); height: calc(100% + var(--u-safe-bottom) - var(--u-safe-top))`. That puts the photo centre at the centre of the safe zone (y 343 on 390×844) on every screen height, with photo above and below to fill the whole screen.
 - Studio later (Supabase): when a maker uploads a photo, the server makes the tall and wide versions (AI outpaint, same as these) and shows them for approval with the safe-zone frame. Until then the mock uses the files from `scripts/fetch-hero-photos.mjs`. Pieces without a tall/wide hero use the normal photo with the same placement.
