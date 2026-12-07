@@ -93,7 +93,7 @@ export default function Account() {
           ))}
           <hr className="hr" />
           {row('privacy', 'Privacy & your data', '')}
-          {panel('privacy', <>This demo keeps your data only in this browser. <button type="button" className="link" onClick={async () => { await resetDemo(); toast('Demo data reset'); }}>Reset demo data</button></>)}
+          {panel('privacy', <><Link className="link" href="/privacy">Privacy policy</Link> · <Link className="link" href="/terms">Terms</Link><br />Saved pieces and your bag stay only in this browser for now. <button type="button" className="link" onClick={async () => { await resetDemo(); toast('Demo data reset'); }}>Reset demo data</button></>)}
           <hr className="hr" />
           {row('help', 'Help & returns', '')}
           {panel('help', <>14-day returns on ready pieces, free. Made-to-order and custom pieces can’t be returned unless they arrive damaged. Write to the maker first; if you can’t agree, we step in.</>)}

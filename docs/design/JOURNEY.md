@@ -55,7 +55,7 @@ Būsenos: ⬜ dar nepradėta · 🟡 daroma · ✅ nuspręsta
 | C1 | Prisijungimas / registracija | ✅ |
 | C2 | El. laiškai (užsakymas, išsiųsta) | 🟡 laiškas su kodu ✅, užsakymo laiškai dar ne |
 | C3 | Tušti ekranai, klaidos, kraunasi | ⬜ |
-| C4 | Teisiniai puslapiai, footer | ⬜ |
+| C4 | Teisiniai puslapiai (/privacy, /terms, EN+LT) ✅ 2026-12-07; footer dar ne | 🟡 |
 
 ---
 

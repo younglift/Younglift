@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { CODE_LENGTH, DEMO_CODE, RESEND_SECONDS, appleOn, demoMode, googleOn, saveProfile, sendCode, signInWith, useAuth, verifyCode } from '@/lib/auth';
@@ -111,7 +112,7 @@ function Start({ kind, t, from, back, onEmail, onOAuth }: { kind: Intent['kind']
           {googleOn ? <button type="button" className={`sec g ${s.btn}`} onClick={() => onOAuth('google')}><GoogleMark />Continue with Google</button> : null}
         </>
       )}
-      <p className={`m ${s.fine}`}>No password. By continuing you agree to the Terms and the Privacy policy.</p>
+      <p className={`m ${s.fine}`}>No password. By continuing you agree to the <Link href="/terms" className={s.fineLink}>Terms</Link> and the <Link href="/privacy" className={s.fineLink}>Privacy policy</Link>.</p>
     </>
   );
 }
