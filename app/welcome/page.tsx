@@ -19,7 +19,7 @@ export default function Welcome() {
       <div className={s.logo}><Logo height={92} /></div>
       <header className={s.deskHead}>
         <Logo height={30} wordmark /><span className={s.grow} />
-        <Link href="/account" className="sec">Sign in</Link>
+        <Link href="/join?next=%2F" className="sec">Sign in</Link>
         <Link href="/sell" className="sec gs">Sell on Uplift</Link>
       </header>
       <main className={s.home}>

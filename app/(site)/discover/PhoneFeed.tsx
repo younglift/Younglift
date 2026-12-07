@@ -11,6 +11,7 @@ import type { ForYouPiece, Maker, Product } from '@/lib/types';
 import { CATEGORY_LABEL, markHintsSeen, toggleFollow } from '@/lib/data';
 import { formatEUR, formatEURExact, shipsLine } from '@/lib/format';
 import { FollowButton, SaveButton, useAddToBag } from '@/components/u/Bits';
+import { useGate } from '@/lib/auth/gate';
 import Img from '@/components/u/Img';
 import Icon from '@/components/u/Icon';
 import { StoryAvatar, StoryFull, StoryMedia, StoryProgress, noAutoplay, storyLines, useStoryTime } from '@/components/u/Story';
@@ -78,10 +79,11 @@ function Tabs({ labels, on, go, line, tabRefs }: { labels: string[]; on: number;
 /** "Follow" as a word after the maker's name (FIXES 13.3, Matas 2026-11-27 16:02). Tap = follow; "Following" in cream 70%. */
 function FollowWord({ m }: { m: Maker }) {
   const [on, setOn] = useState(!!m.isFollowing);
+  const gate = useGate();
   useEffect(() => { setOn(!!m.isFollowing); }, [m.isFollowing]);
   return (
     <button type="button" className={`${s.fw} ${on ? s.fwOn : ''}`} aria-pressed={on} aria-label={on ? `Following ${m.name}` : `Follow ${m.name}`}
-      onClick={() => { setOn(!on); toggleFollow(m.id); }}>{on ? 'Following' : 'Follow'}</button>
+      onClick={() => gate({ kind: 'follow', id: m.id, title: m.name }, () => { setOn(!on); toggleFollow(m.id); }, m.name)}>{on ? 'Following' : 'Follow'}</button>
   );
 }
 
