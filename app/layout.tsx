@@ -10,6 +10,7 @@ import '@fontsource/inter/700.css';
 import './globals.css';
 import './u.css';
 import Toaster from '@/components/u/Toast';
+import AuthReturn from '@/components/u/AuthReturn';
 
 const DESCRIPTION = 'A community of upcoming makers. Handmade jewellery, ceramics, crochet and more, bought straight from the people who make it.';
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="u-body"><div id="u-wash-root" />{children}<Toaster /></body>
+      <body className="u-body"><div id="u-wash-root" />{children}<Toaster /><AuthReturn /></body>
     </html>
   );
 }

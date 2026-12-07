@@ -1,0 +1,30 @@
+<!-- C2 · Y2 code email (docs/design/screens/25-mail-code). Paste into Supabase → Authentication → Emails →
+     "Magic Link" and "Confirm signup". Subject: {{ .Token }} is your Uplift code
+     Email-safe: tables, inline styles, PNG/JPG only (no SVG, no web fonts: Rock Salt falls back to a script font). -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Your Uplift code</title></head>
+<body style="margin:0;padding:0;background:#665e58;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ .Token }} is your code. It works for 10 minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#665e58;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+    <tr><td align="center" style="padding:0 0 24px;"><img src="https://www.upliftmakers.com/email/uplift-logo-white.png" width="29" height="36" alt="uplift community" style="display:block;border:0;"></td></tr>
+    <tr><td style="background:#3b302a;border:1px solid #8a817b;border-radius:28px;overflow:hidden;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td><img src="https://www.upliftmakers.com/email/maker-header.jpg" width="520" alt="Mara at her wheel" style="display:block;width:100%;height:auto;border:0;border-radius:28px 28px 0 0;"></td></tr>
+        <tr><td align="center" style="padding:28px 28px 32px;font-family:Inter,Helvetica,Arial,sans-serif;color:#fffaed;">
+          <div style="font-family:'Rock Salt','Segoe Script','Bradley Hand',cursive;font-size:24px;line-height:1.35;margin:0 0 12px;">Your code</div>
+          <div style="font-size:15px;line-height:1.55;color:#e8e2d6;margin:0 0 18px;">Type this in Uplift to sign in as {{ .Email }}.</div>
+          <div style="display:inline-block;background:#fffaed;color:#2a1a10;border-radius:999px;border-bottom:3px solid #b8912f;padding:12px 28px;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:10px;">{{ .Token }}</div>
+          <div style="font-size:13px;line-height:1.5;color:#e8e2d6;margin:16px 0 0;">It works for 10 minutes, one time only.</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" style="padding:20px 8px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#e8e2d6;">Didn’t try to sign in? You can ignore this email. Nobody can get in without the code.<br>We’ll never ask you for this code by phone or message.</td></tr>
+    <tr><td align="center" style="padding:24px 8px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#d9d2c6;border-top:1px solid #7a716b;">Uplift · handmade, straight from the maker<br><a href="https://www.upliftmakers.com" style="color:#f3d27a;">upliftmakers.com</a></td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

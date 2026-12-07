@@ -11,6 +11,8 @@ import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
 import ac from './account.module.css';
 import Icon from '@/components/u/Icon';
+import { signOut, useAuth } from '@/lib/auth';
+import { useRouter } from 'next/navigation';
 
 const STEPS = ['Paid', 'Packing', 'On the way', 'Delivered'];
 const stepOf = (s: string) => (s === 'paid' ? 0 : s === 'packing' ? 1 : s === 'shipped' ? 2 : 3);
@@ -18,6 +20,8 @@ const stepOf = (s: string) => (s === 'paid' ? 0 : s === 'packing' ? 1 : s === 's
 /** 08 Your profile + orders. */
 export default function Account() {
   const [me] = useData(getMe);
+  const { user } = useAuth();
+  const router = useRouter();
   const [orders] = useData(getOrders);
   const [unread] = useData(getUnreadCount);
   const [maker] = useData(getMyMaker);
@@ -32,6 +36,7 @@ export default function Account() {
   const [why, setWhy] = useState('');
   if (!me || !orders) return <Loading />;
   const a = addr ?? me.address;
+  const name = user?.firstName || me.name;
   const since = `${monthName(me.since)} ${new Date(me.since).getFullYear()}`;
   const panel = (k: string, body: React.ReactNode) => (open === k ? <div className={`m ${ac.panel}`}>{body}</div> : null);
   const row = (k: string, label: string, right: string) => (
@@ -44,7 +49,7 @@ export default function Account() {
       <Wash src={orders[0]?.lines[0].product.images[0] ?? '/img/bracelet.jpg'} />
       <main className={`u-page ${ac.page}`}>
         <div className={ac.left}>
-        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{me.name.slice(0, 1)}</span></span><span><h1 className="hand">{me.name}</h1><span className="m sub">{me.city} · with us since {since}</span></span>
+        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{name.slice(0, 1)}</span></span><span><h1 className="hand">{name}</h1><span className="m sub">{me.city} · with us since {since}</span></span>
           <span className={ac.stats}>
             <Link href="/following" className="gs"><b>{following?.length ?? 0}</b><span>following</span></Link>
             <Link href="/saved" className="gs"><b>{saved?.length ?? 0}</b><span>saved</span></Link>
@@ -92,6 +97,9 @@ export default function Account() {
           <hr className="hr" />
           {row('help', 'Help & returns', '')}
           {panel('help', <>14-day returns on ready pieces, free. Made-to-order and custom pieces can’t be returned unless they arrive damaged. Write to the maker first; if you can’t agree, we step in.</>)}
+          <hr className="hr" />
+          {row('signin', 'Sign-in', user?.email ?? '')}
+          {panel('signin', <>Signed in as <b className="ink">{user?.email}</b>. No password: we email you a code each time. <button type="button" className="link" onClick={async () => { await signOut(); toast('Signed out'); router.replace('/'); }}>Sign out</button></>)}
         </nav>
         </div>
         <div className={ac.right} id="orders">

@@ -46,6 +46,8 @@ const ROUTES = {
   '/studio/payouts': ['16-studio-payouts', 'desktop-StudioPayouts'],
   '/studio/orders': [null, 'desktop-StudioOrders'],
   '/studio/orders/o-1042': ['19-studio-order', 'desktop-StudioOrders'],
+  '/join': ['20-join', null],
+  '/join?step=email': ['21-join-email', null],
 };
 const SIZES = [
   { key: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -180,6 +182,9 @@ for (const size of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.deviceScaleFactor, isMobile: !!size.isMobile, hasTouch: !!size.hasTouch });
   for (const [route, refs] of routes) {
     const page = await ctx.newPage();
+    // Sign-in (C1): local runs have no Supabase keys, so sign-in is demo mode (localStorage). Every page is
+    // checked signed in, except /join which is checked signed out.
+    await page.addInitScript((join) => { try { if (join) localStorage.removeItem('uplift-demo-auth'); else localStorage.setItem('uplift-demo-auth', JSON.stringify({ id: 'demo-qa', email: 'qa@example.com', firstName: 'Liepa' })); } catch {} }, route.startsWith('/join'));
     const errors = []; let imgs = 0; const t0 = Date.now();
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 160)); });
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));

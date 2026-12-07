@@ -12,13 +12,21 @@ import { toast } from './Toast';
 import { openBag } from './Nav';
 import Img from '@/components/u/Img';
 import Icon from '@/components/u/Icon';
+import { useGate } from '@/lib/auth/gate';
 
 const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 820px)').matches;
 
 /** Add to bag with the real rules (holds, sizes); tells the buyer what happened. */
 export function useAddToBag() {
   const router = useRouter();
-  return async (p: Pick<Product, 'id' | 'title'>, variant?: Record<string, string>): Promise<AddResult> => {
+  const gate = useGate();
+  return async (p: Pick<Product, 'id' | 'title'> & { sizes?: unknown }, variant?: Record<string, string>): Promise<AddResult> => {
+    // Joining first (C1). A sized piece without a size still says "Pick a size first" before asking to join.
+    if (!(p.sizes && !variant)) {
+      let signedIn = false;
+      gate({ kind: 'bag', id: p.id, title: p.title, variant }, () => { signedIn = true; });
+      if (!signedIn) return { ok: false, reason: 'missing' };
+    }
     const r = await addToBag({ productId: p.id, qty: 1, variant });
     if (r.ok) toast(`${p.title} is in your bag`, { label: 'View bag', run: () => (isDesktop() ? openBag() : router.push('/bag')) });
     else if (r.reason === 'held') toast('In someone’s bag right now. It may come back in a few minutes.');
@@ -31,13 +39,16 @@ export function useAddToBag() {
 /** Bookmark button. Saving offers "Add to board". */
 export function SaveButton({ p, className = 'ic gs', size = 18, onBoard }: { p: Pick<Product, 'id' | 'title' | 'isSaved'>; className?: string; size?: number; onBoard?: () => void }) {
   const [boardFor, setBoardFor] = useState<string | null>(null);
+  const gate = useGate();
   return (
     <>
       <button type="button" className={className} aria-pressed={!!p.isSaved} aria-label={`${p.isSaved ? 'Unsave' : 'Save'} ${p.title}`}
         onClick={async (e) => {
           e.preventDefault(); e.stopPropagation();
-          const on = await toggleSave(p.id);
-          toast(on ? 'Saved' : 'Removed from saved', on ? { label: 'Add to board', run: () => (onBoard ? onBoard() : setBoardFor(p.id)) } : undefined);
+          gate({ kind: 'save', id: p.id, title: p.title }, async () => {
+            const on = await toggleSave(p.id);
+            toast(on ? 'Saved' : 'Removed from saved', on ? { label: 'Add to board', run: () => (onBoard ? onBoard() : setBoardFor(p.id)) } : undefined);
+          });
         }}>
         <span key={String(!!p.isSaved)} className={p.isSaved ? 'u-pop' : undefined} style={{ color: p.isSaved ? 'var(--u-accent)' : 'var(--u-ink)', display: 'flex' }}><Bookmark size={size} filled={!!p.isSaved} /></span>
       </button>
@@ -109,10 +120,11 @@ export function Stars({ value, onPick, size = 22 }: { value: number; onPick?: (n
     "Following" (both labels sit in one grid cell), so nothing next to it moves. Never reorders or reloads a screen. */
 export function FollowButton({ m, className }: { m: Maker; className: string }) {
   const [on, setOn] = useState(!!m.isFollowing);
+  const gate = useGate();
   useEffect(() => { setOn(!!m.isFollowing); }, [m.isFollowing]);
   return (
     <button type="button" className={`${className} u-follow`} aria-pressed={on} aria-label={on ? `Following ${m.name}` : `Follow ${m.name}`}
-      onClick={() => { setOn(!on); toggleFollow(m.id); }}>
+      onClick={() => gate({ kind: 'follow', id: m.id, title: m.name }, () => { setOn(!on); toggleFollow(m.id); }, m.name)}>
       <span className="u-follow-l" aria-hidden={on}>Follow</span><span className="u-follow-l" aria-hidden={!on}>Following</span>
     </button>
   );
