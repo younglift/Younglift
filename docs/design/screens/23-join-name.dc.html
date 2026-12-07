@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your name</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Rock+Salt&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#fffaed}a:hover{color:#f3d27a}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#665e58;color:#fffaed;font-family:Inter,system-ui,sans-serif">
+  <img src="/img/plates.jpg" alt="" style="position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);max-width:none;object-fit:cover;opacity:.3;filter:blur(60px) saturate(.9)">
+  <div style="position:relative;padding:12px 16px 0;display:flex;flex-direction:column;gap:18px">
+    <div style="height:44px;display:flex;align-items:center;gap:6px">
+      <span style="flex:1;height:4px;border-radius:999px;background:#f3d27a"></span>
+      <span style="flex:1;height:4px;border-radius:999px;background:#f3d27a"></span>
+      <span style="flex:1;height:4px;border-radius:999px;background:rgba(255,250,237,.2)"></span>
+    </div>
+    <h1 style="margin:0;font-family:'Rock Salt',cursive;font-weight:400;font-size:28px;line-height:1.3">Nice to meet you</h1>
+    <div style="border-radius:28px;padding:20px;background:linear-gradient(135deg,rgba(28,18,12,.60),rgba(28,18,12,.50));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="n-name" style="font-size:12px;font-weight:600;color:rgba(255,250,237,.78)">First name</label>
+        <input id="n-name" type="text" autocomplete="given-name" value="Liepa" style="height:52px;border-radius:16px;border:1px solid rgba(255,250,237,.22);background:rgba(22,16,11,.28);color:#fffaed;font:500 16px Inter,sans-serif;padding:0 16px;outline:none">
+        <span style="font-size:12px;color:rgba(255,250,237,.78)">Makers see it on your orders and messages.</span>
+      </div>
+      <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" style="width:22px;height:22px;margin:1px 0 0;accent-color:#f3d27a;flex:none">
+        <span style="font-size:14px;line-height:1.45">Email me when makers I follow drop new pieces<span style="display:block;font-size:12px;color:rgba(255,250,237,.78);margin-top:2px">Off by default. Change it any time in your profile.</span></span>
+      </label>
+      <a href="24-join-done.dc.html" style="height:48px;border-radius:999px;background:#fffaed;color:#2a1a10;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 3px 0 #b8912f">Done</a>
+    </div>
+    <a href="#" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:rgba(28,18,12,.62);border:1px solid rgba(255,255,255,.22);text-decoration:none">
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">I make things too</span><span style="display:block;font-size:12px;color:rgba(255,250,237,.78);margin-top:2px">Apply to sell with this same account</span></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

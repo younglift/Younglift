@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code email, web look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Rock+Salt&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#f3d27a}a:hover{color:#fffaed}
+</style>
+</helmet>
+<div style="width:600px;height:860px;box-sizing:border-box;position:relative;overflow:hidden;background:#665e58;color:#fffaed;font-family:Inter,system-ui,sans-serif">
+  <img src="/img/mara.jpg" alt="" style="position:absolute;left:-80px;top:-80px;width:calc(100% + 160px);height:calc(100% + 160px);max-width:none;object-fit:cover;opacity:.3;filter:blur(60px) saturate(.9)">
+  <div style="position:relative;height:100%;box-sizing:border-box;padding:28px 40px;display:flex;flex-direction:column;gap:20px">
+    <div style="font-size:12px;color:rgba(255,250,237,.78);border-bottom:1px solid rgba(255,250,237,.16);padding-bottom:14px;display:flex;flex-direction:column;gap:4px">
+      <span><b style="color:#fffaed;font-weight:600">Uplift</b> &lt;hello@uplift.community&gt;</span>
+      <span>Subject: <b style="color:#fffaed;font-weight:600">482 915 is your Uplift code</b></span>
+    </div>
+    <img src="/brand/uplift-logo-white.svg" alt="uplift community" style="height:36px;align-self:center;margin-top:8px">
+    <div style="border-radius:28px;overflow:hidden;background:linear-gradient(135deg,rgba(28,18,12,.60),rgba(28,18,12,.50));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column">
+      <div style="position:relative;height:120px">
+        <img src="/img/mara.jpg" alt="Mara at her wheel" style="width:100%;height:100%;object-fit:cover;display:block">
+        <span style="position:absolute;left:16px;bottom:10px;font-family:'Rock Salt',cursive;font-size:14px;text-shadow:0 1px 8px rgb(0 0 0 / .45)">Mara</span>
+      </div>
+      <div style="padding:28px 32px 32px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+        <h1 style="margin:0;font-family:'Rock Salt',cursive;font-weight:400;font-size:24px;line-height:1.35">Your code</h1>
+        <p style="margin:0;font-size:15px;line-height:1.55;color:rgba(255,250,237,.78)">Type this in Uplift to sign in as liepa@gmail.com.</p>
+        <div style="font-size:42px;font-weight:700;letter-spacing:10px;padding:12px 28px;border-radius:999px;background:#fffaed;color:#2a1a10;box-shadow:0 3px 0 #b8912f">482915</div>
+        <p style="margin:0;font-size:13px;color:rgba(255,250,237,.78)">It works for 10 minutes, one time only.</p>
+      </div>
+    </div>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:rgba(255,250,237,.78);text-align:center">Didn't try to sign in? You can ignore this email. Nobody can get in without the code.<br>We'll never ask you for this code by phone or message.</p>
+    <div style="flex:1"></div>
+    <div style="border-top:1px solid rgba(255,250,237,.16);padding-top:16px;font-size:12px;line-height:1.6;color:rgba(255,250,237,.78);text-align:center">Uplift · handmade, straight from the maker<br><a href="#">Help</a> · <a href="#">Privacy</a><br>[COMPANY NAME, ADDRESS]</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
