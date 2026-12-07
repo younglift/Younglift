@@ -6,7 +6,7 @@
 export const LEGAL_UPDATED = { en: '7 December 2026', lt: '2026 m. gruodžio 7 d.' };
 export const OPERATOR = {
   name: 'Justinas Zaščižinskas',
-  ivNumber: '', // individualios veiklos pažymos nr.; the line is hidden while empty
+  ivNumber: '1509766', // individualios veiklos pažymos nr.; the line is hidden while empty
   city: { en: 'Vilnius, Lithuania', lt: 'Vilnius, Lietuva' },
   email: 'info@makerslift.com',
 };
