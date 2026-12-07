@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Back where you were</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Rock+Salt&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#fffaed}a:hover{color:#f3d27a}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#141517;color:#fffaed;font-family:Inter,system-ui,sans-serif">
+  <img src="/img/plates.jpg" alt="Speckled plates" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+  <div style="position:absolute;left:0;right:0;top:0;height:160px;background:linear-gradient(rgb(16 17 20 / .45),rgb(16 17 20 / 0))"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:360px;background:linear-gradient(rgb(16 17 20 / 0),rgb(16 17 20 / .55) 55%,rgb(16 17 20 / .7))"></div>
+  <div style="position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:center;gap:22px;font-size:14px;font-weight:600"><span style="color:rgba(255,250,237,.6)">Following</span><span style="border-bottom:2px solid #f3d27a;padding-bottom:4px">For you</span></div>
+  <div role="status" style="position:absolute;left:16px;right:16px;top:58px;border-radius:20px;padding:12px 14px;background:rgba(28,18,12,.62);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;align-items:center;gap:12px">
+    <span style="width:32px;height:32px;border-radius:50%;background:#f3d27a;color:#2a1a10;display:flex;align-items:center;justify-content:center;flex:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+    <span style="flex:1;min-width:0;font-size:14px;line-height:1.4"><b style="font-weight:600">Welcome, Liepa.</b> Speckled plates is in your Saved.</span>
+    <a href="#" style="font-size:14px;font-weight:600;color:#f3d27a;text-decoration:none;padding:10px 4px">View</a>
+  </div>
+  <div style="position:absolute;right:16px;bottom:248px;display:flex;flex-direction:column;gap:12px">
+    <button type="button" aria-label="Saved" aria-pressed="true" style="width:48px;height:48px;border-radius:50%;border:0;background:rgb(20 21 24 / .55);color:#f3d27a;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>
+  </div>
+  <div style="position:absolute;left:12px;right:12px;bottom:84px;border-radius:28px;padding:14px 16px;background:linear-gradient(135deg,rgba(28,18,12,.60),rgba(28,18,12,.50));border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;gap:12px">
+    <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:600">Speckled plates</span><span style="display:block;font-size:13px;color:rgba(255,250,237,.78);margin-top:2px">96€ · Details</span></span>
+    <a href="#" style="height:48px;padding:0 20px;border-radius:999px;background:#fffaed;color:#2a1a10;font-weight:600;font-size:15px;display:flex;align-items:center;text-decoration:none;box-shadow:0 3px 0 #b8912f">Add to bag</a>
+  </div>
+  <nav aria-label="Main" style="position:absolute;left:16px;right:16px;bottom:16px;height:54px;border-radius:999px;background:rgb(20 21 23 / .97);border:1px solid rgba(255,250,237,.08);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;font-size:12px;font-weight:600;text-align:center">
+    <a href="#" style="text-decoration:none">For you</a><a href="#" style="text-decoration:none;color:rgba(255,250,237,.6)">Explore</a><a href="#" style="text-decoration:none;color:rgba(255,250,237,.6)">Following</a><a href="#" style="text-decoration:none;color:rgba(255,250,237,.6)">Saved</a><a href="#" style="text-decoration:none;color:rgba(255,250,237,.6)">Bag</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -55,6 +55,17 @@ Nuspręsta 2026-11-23. Pirmiausia skaityk `docs/design/HANDOFF-07.md`.
 | `18-studio-pieces` | Studio: tavo kūriniai |
 | `19-studio-order` | B9 · Užsakymas → išsiųsti |
 
+**Prisijungimas ir laiškai (C1, C2, nuspręsta 2026-12-07):**
+
+| Failas | Ekranas |
+|---|---|
+| `20-join` | C1 · Join Uplift (B): pilnas ekranas su kūrėjomis, Apple / Google / Email |
+| `21-join-email` | C1 · Tavo el. paštas |
+| `22-join-code` | C1 · 6 skaitmenų kodas |
+| `23-join-name` | C1 · Vardas (tik naujiems) + „I make things too“ |
+| `24-join-done` | C1 · Grįžta ten, kur buvo, veiksmas atliktas |
+| `25-mail-code` | C2 · Laiškas su kodu (Y2, 600 px) |
+
 **Kompiuteris (1440×900), aplankas `desktop/`.** Srautai tie patys kaip telefone ir prototipe: viršuje stiklinė juosta (logotipas, Discover · Explore · Following · Saved, paieška, „Sell on Uplift“, žinutės, krepšelis, profilis). Discover yra didelė scena su ← → nuotraukoms ir „Up next“ kūrėjų eile apačioje (↓ = kita kūrėja). Kūrinys atsidaro kaip langas virš puslapio, krepšelis kaip stalčius dešinėje. Studio turi meniu kairėje ir gyvą peržiūrą („How it looks in Discover“) dešinėje. Riba tarp telefono ir kompiuterio: 820 px, kaip prototipe.
 
 | Failas | Ekranas |

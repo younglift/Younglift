@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Rock+Salt&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#fffaed}a:hover{color:#f3d27a}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#665e58;color:#fffaed;font-family:Inter,system-ui,sans-serif">
+  <img src="/img/plates.jpg" alt="" style="position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);max-width:none;object-fit:cover;opacity:.3;filter:blur(60px) saturate(.9)">
+  <div style="position:relative;padding:12px 16px 0;display:flex;flex-direction:column;gap:18px">
+    <a href="20-join.dc.html" style="height:44px;align-self:flex-start;display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Join</a>
+    <h1 style="margin:0;font-family:'Rock Salt',cursive;font-weight:400;font-size:28px;line-height:1.3">Your email</h1>
+    <div style="border-radius:28px;padding:20px;background:linear-gradient(135deg,rgba(28,18,12,.60),rgba(28,18,12,.50));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px">
+      <p style="margin:0;font-size:14px;line-height:1.5;color:rgba(255,250,237,.78)">We'll email you a 6-digit code. New here or coming back, it's the same step.</p>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="e-email" style="font-size:12px;font-weight:600;color:rgba(255,250,237,.78)">Email</label>
+        <input id="e-email" type="email" autocomplete="email" value="liepa@gmail.com" style="height:52px;border-radius:16px;border:1px solid #f3d27a;box-shadow:0 0 0 4px rgba(243,210,122,.25);background:rgba(22,16,11,.28);color:#fffaed;font:500 16px Inter,sans-serif;padding:0 16px;outline:none">
+      </div>
+      <a href="22-join-code.dc.html" style="height:48px;border-radius:999px;background:#fffaed;color:#2a1a10;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 3px 0 #b8912f">Send me a code</a>
+    </div>
+    <p style="margin:0 4px;font-size:12px;line-height:1.5;color:rgba(255,250,237,.78)">We only email about your account and orders. No newsletters unless you ask for them.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
