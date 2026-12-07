@@ -48,6 +48,8 @@ const ROUTES = {
   '/studio/orders/o-1042': ['19-studio-order', 'desktop-StudioOrders'],
   '/join': ['20-join', null],
   '/join?step=email': ['21-join-email', null],
+  '/privacy': [null, null],
+  '/terms?lang=lt': [null, null],
 };
 const SIZES = [
   { key: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
