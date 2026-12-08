@@ -1,4 +1,4 @@
-# Emails (C2, draft 2026-12-08)
+# Emails (C2, approved by Justinas 2026-12-08)
 
 Look: Y2 (same as the sign-in code email, `supabase/templates/code.html`). Code: `lib/email/`.
 - `layout.ts`: the frame and blocks (card, pill button, steps bar, piece row, totals). Email-safe HTML: tables,
