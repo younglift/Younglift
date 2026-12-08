@@ -23,3 +23,14 @@ No secrets in this file: the repo is public. Keys live only in Vercel and Supaba
 
 ## Apple
 Postponed (needs the paid Apple developer account). Flag: `NEXT_PUBLIC_AUTH_APPLE=1`.
+
+## Buyer data in Supabase (phase 1, 2026-12-08)
+- Tables (own rows only, RLS): `profiles` (taste + prefs), `follows`, `saves`, `boards`, `board_items`, `bag_items`.
+  Schema: `supabase/migrations/0001_init.sql` (applied 2026-11-12) + `0002_buyer_data.sql` (applied 2026-12-08).
+  0002 dropped the buyer tables' foreign keys to the old seed catalog; phase 2 adds them back with the real catalog.
+- App: `lib/data/sync.ts` loads the account's data into the data layer on sign-in and sends every change
+  (diff in `lib/data/personal.ts`, unit tests: `node --experimental-strip-types --test scripts/test-personal.mts`).
+  Data calls wait until the account's data has loaded (max 6 s). Unsent changes stay on the device per account
+  (`uplift-acct-v1-<user id>`) and are merged three-way next time; the copy is removed on sign-out once all is saved.
+- Signed-out visitors on the live site have no follows/saves/boards/bag. Demo mode (no keys) is unchanged.
+- Still demo for everyone until later phases: catalog, messages, orders, holds.

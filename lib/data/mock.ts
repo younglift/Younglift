@@ -10,26 +10,30 @@ import {
   DEMO_ME, ago, ahead, seedApplications, seedMakers, seedMessages, seedOrders, seedPosts, seedProducts,
   seedRequests, seedReviews, seedStats,
 } from './mock-data';
+import { type Personal, emptyPersonal, emptyPrefs, normPersonal } from './personal';
 
 export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
 const DAY = 864e5;
 const KEY = 'uplift-demo-v3';
+/** Supabase is configured (Vercel). Then a signed-out visitor has no follows/saves/boards/bag (the gate asks to sign in first),
+    and a signed-in buyer's own data comes from Supabase through ./sync. Without it (local dev, QA) this is the full demo. */
+const LIVE = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 type State = ReturnType<typeof fresh>;
 function fresh() {
   const products = seedProducts();
   const byId = new Map(products.map((p) => [p.id, p]));
   return {
-    me: { ...DEMO_ME, taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
+    me: { ...DEMO_ME, ...(LIVE ? { address: emptyPrefs().address } : {}), taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
     makers: seedMakers(),
     products,
-    follows: ['inez', 'mara', 'ula'] as string[],
-    saves: ['bracelet', 'plates', 'bag', 'candle', 'lake'] as string[],
-    boards: [
+    follows: (LIVE ? [] : ['inez', 'mara', 'ula']) as string[],
+    saves: (LIVE ? [] : ['bracelet', 'plates', 'bag', 'candle', 'lake']) as string[],
+    boards: (LIVE ? [] : [
       { id: 'b1', name: 'For my sister', productIds: ['bag', 'plates'] },
       { id: 'b2', name: 'Rings I like', productIds: ['bracelet'] },
-    ] as Board[],
+    ]) as Board[],
     bag: [] as BagLine[],
     // Demo: another shopper holds Inez's Soft loop, so "In someone's bag" can be seen.
     holds: [{ pieceId: 'soft', cartId: 'someone-else', qty: 1, expiresAt: new Date(Date.now() + 11 * 60e3).toISOString() }] as CartHold[],
@@ -62,23 +66,98 @@ function load() {
       // FIXES P11: demo data saved before the Discover heroes existed gets them from the seed (same piece id).
       const seed = new Map(seedProducts().map((p) => [p.id, p.hero]));
       state.products = state.products.map((p) => (p.hero || !seed.get(p.id) ? p : { ...p, hero: seed.get(p.id) }));
+      // Live site: a signed-out browser holds no one's follows/saves/boards/bag (older versions stored demo ones here).
+      if (LIVE) { const f = fresh(); state.follows = f.follows; state.saves = f.saves; state.boards = f.boards; state.bag = []; state.holds = state.holds.filter((h) => h.cartId !== MY_CART); state.me = { ...f.me, taste: state.me.taste, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen }; }
     }
   } catch { /* storage blocked or corrupt: start fresh */ }
 }
-function save() {
-  if (typeof window !== 'undefined') {
-    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* full or blocked */ }
-  }
-  listeners.forEach((fn) => fn());
+
+// ---------- signed-in account (phase 1: the buyer's own data lives in Supabase, see ./sync) ----------
+
+export type Account = { id: string; email: string; name: string; since?: string };
+let account: Account | null = null;
+/** The signed-out browser's own data, kept aside while an account is active (it is what gets stored under KEY). */
+let anon: { personal: Personal; me: State['me'] } | null = null;
+let changeHook: (() => void) | null = null;
+let gate: Promise<void> | null = null;
+
+/** Every data function waits here, so nothing reads or writes before a signed-in buyer's data has arrived. */
+async function ready() { load(); if (gate) await gate; }
+
+function readPersonal(): Personal {
+  return normPersonal({
+    taste: state.me.taste,
+    prefs: { onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen, address: state.me.address, notify: state.me.notify, watchedStories: state.watchedStories ?? [], hiddenMakers: state.hiddenMakers },
+    follows: state.follows, saves: state.saves, boards: state.boards, bag: state.bag,
+  });
 }
+function writePersonal(p: Personal) {
+  state.me = { ...state.me, taste: clone(p.taste), onboarded: p.prefs.onboarded, hintsSeen: p.prefs.hintsSeen, address: clone(p.prefs.address), notify: clone(p.prefs.notify) };
+  state.watchedStories = [...p.prefs.watchedStories]; state.hiddenMakers = [...p.prefs.hiddenMakers];
+  state.follows = [...p.follows]; state.saves = [...p.saves]; state.boards = clone(p.boards); state.bag = clone(p.bag);
+  // holds follow the bag: drop holds for pieces no longer in it, hold pieces that arrived from another device
+  state.holds = state.holds.filter((h) => h.cartId !== MY_CART || state.bag.some((l) => l.productId === h.pieceId));
+  Array.from(new Set(state.bag.map((l) => l.productId))).forEach((id) => { if (!myHold(id)) holdMine(id); });
+}
+function persist() {
+  if (typeof window === 'undefined') return;
+  try {
+    let out: State = state;
+    if (account && anon) {   // never store a signed-in buyer's data under the shared demo key
+      const keep = { ...state, me: anon.me };
+      const p = anon.personal;
+      out = { ...keep, follows: p.follows, saves: p.saves, boards: p.boards, bag: p.bag, watchedStories: p.prefs.watchedStories, hiddenMakers: p.prefs.hiddenMakers, holds: state.holds.filter((h) => h.cartId !== MY_CART) };
+    }
+    window.localStorage.setItem(KEY, JSON.stringify(out));
+  } catch { /* full or blocked */ }
+}
+function save() {
+  persist();
+  listeners.forEach((fn) => fn());
+  changeHook?.();
+}
+
+/** ./sync only. Switch between the signed-out browser and a signed-in account. */
+export function _setAccount(a: Account | null, personal?: Personal) {
+  load();
+  if (a && !account) anon = { personal: readPersonal(), me: clone(state.me) };
+  if (!a) {
+    if (account && anon) { writePersonal(anon.personal); state.me = anon.me; }
+    else if (account) { writePersonal(emptyPersonal()); state.me = fresh().me; }
+    account = null; anon = null;
+  } else {
+    account = a;
+    state.me = { ...state.me, name: a.name, email: a.email, city: '', since: a.since ?? state.me.since };
+    if (personal) writePersonal(personal);
+  }
+  persist(); listeners.forEach((fn) => fn());
+}
+/** ./sync only. The anonymous browser's data (taste picked before signing up is carried into a new account). */
+export function _anonPersonal(): Personal { load(); return anon ? clone(anon.personal) : readPersonal(); }
+export function _personal(): Personal { load(); return readPersonal(); }
+/** ./sync only. Data from the server: replace, re-render, no change hook (it is not a local edit). */
+export function _applyPersonal(p: Personal) { load(); writePersonal(p); persist(); listeners.forEach((fn) => fn()); }
+export function _onChange(fn: (() => void) | null) { changeHook = fn; }
+export function _setGate(p: Promise<void> | null) { gate = p; }
+export const _live = LIVE;
 /** Re-render hooks when data changes (lib/useData.ts). */
 export function subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
-export async function resetDemo() { state = fresh(); save(); }
+/** Resets the demo catalog. A signed-in buyer keeps their own data. */
+export async function resetDemo() {
+  await ready();
+  const keep = account ? { personal: readPersonal(), me: clone(state.me) } : null;
+  state = fresh();
+  if (keep) { writePersonal(keep.personal); state.me = keep.me; }
+  save();
+}
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const now = () => Date.now();
 const within = (iso: string | undefined, days: number) => !!iso && now() - new Date(iso).getTime() < days * DAY;
 const uid = (p: string) => `${p}${now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+/** UUID (boards are stored in Supabase with uuid ids). */
+const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const makerOf = (id: string) => state.makers.find((m) => m.id === id);
 const productOf = (id: string) => state.products.find((p) => p.id === id);
 
@@ -141,16 +220,16 @@ const buyable = (p: Product) => p.status === 'live' && makerOf(p.makerId)?.statu
 
 // ---------- buyer: browse ----------
 
-export async function getMe() { load(); return clone(state.me); }
-export async function saveTaste(t: Taste) { load(); state.me.taste = clone(t); state.me.onboarded = true; save(); }
-export async function saveAddress(a: typeof DEMO_ME.address) { load(); state.me.address = clone(a); save(); }
-export async function saveNotify(n: typeof DEMO_ME.notify) { load(); state.me.notify = clone(n); save(); }
-export async function markOnboarded() { load(); state.me.onboarded = true; save(); }
-export async function markHintsSeen() { load(); if (!state.me.hintsSeen) { state.me.hintsSeen = true; save(); } }
+export async function getMe() { await ready(); return clone(state.me); }
+export async function saveTaste(t: Taste) { await ready(); state.me.taste = clone(t); state.me.onboarded = true; save(); }
+export async function saveAddress(a: typeof DEMO_ME.address) { await ready(); state.me.address = clone(a); save(); }
+export async function saveNotify(n: typeof DEMO_ME.notify) { await ready(); state.me.notify = clone(n); save(); }
+export async function markOnboarded() { await ready(); state.me.onboarded = true; save(); }
+export async function markHintsSeen() { await ready(); if (!state.me.hintsSeen) { state.me.hintsSeen = true; save(); } }
 
 /** One maker per screen: taste first, followed boosted, and every 5th a maker outside the taste ("Picked for you"). */
 export async function getFeed(): Promise<FeedItem[]> {
-  load();
+  await ready();
   const taste = state.me.taste.categories;
   const live = state.makers.filter((m) => m.status === 'live' && !state.hiddenMakers.includes(m.id));
   const fits = (m: Maker) => !taste.length || m.categories.some((c) => taste.includes(c));
@@ -210,27 +289,27 @@ function productsFor(makerId: string) {
 }
 /** FIXES 13.7: her story was watched full screen once, so the ring around her avatar turns grey. */
 export async function markStoryWatched(makerId: string) {
-  load(); state.watchedStories = state.watchedStories ?? [];
+  await ready(); state.watchedStories = state.watchedStories ?? [];
   if (!state.watchedStories.includes(makerId)) { state.watchedStories.push(makerId); save(); }
 }
 /** "Not for me" on a surprise maker: don't show her in Discover again. */
-export async function hideMaker(makerId: string) { load(); state.hiddenMakers.push(makerId); save(); }
+export async function hideMaker(makerId: string) { await ready(); state.hiddenMakers.push(makerId); save(); }
 
-export async function getMakers(): Promise<Maker[]> { load(); return clone(state.makers.filter((m) => m.status === 'live').map(viewMaker)); }
+export async function getMakers(): Promise<Maker[]> { await ready(); return clone(state.makers.filter((m) => m.status === 'live').map(viewMaker)); }
 export async function getMaker(slug: string): Promise<Maker | null> {
-  load(); const m = state.makers.find((x) => x.slug === slug); return m ? clone(viewMaker(m)) : null;
+  await ready(); const m = state.makers.find((x) => x.slug === slug); return m ? clone(viewMaker(m)) : null;
 }
-export async function getMakerProducts(makerId: string): Promise<Product[]> { load(); return clone(productsFor(makerId)); }
+export async function getMakerProducts(makerId: string): Promise<Product[]> { await ready(); return clone(productsFor(makerId)); }
 export async function getProduct(id: string): Promise<{ product: Product; maker: Maker } | null> {
-  load(); const p = productOf(id); const m = p && makerOf(p.makerId);
+  await ready(); const p = productOf(id); const m = p && makerOf(p.makerId);
   if (p?.privateFor && p.privateFor !== MY_CART) return null;
   return p && m ? clone({ product: view(p), maker: viewMaker(m) }) : null;
 }
 export async function getPosts(makerId: string): Promise<Post[]> {
-  load(); return clone(state.posts.filter((p) => p.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  await ready(); return clone(state.posts.filter((p) => p.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 }
 export async function getReviews(makerId: string): Promise<(Review & { productTitle: string })[]> {
-  load();
+  await ready();
   return clone(state.reviews.filter((r) => r.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((r) => ({ ...r, productTitle: productOf(r.productId)?.title ?? '' })));
 }
@@ -240,7 +319,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   accessories: 'Bags & accessories', home: 'Home', prints: 'Art & prints', other: 'Other',
 };
 export async function getCategories() {
-  load();
+  await ready();
   // Same pieces the category page lists (sold ones included), so the tile count matches the results (QUALITY 2.9).
   const live = state.products.filter((p) => visible(p));
   const cats: Category[] = ['jewelry', 'ceramics', 'clothing', 'accessories', 'home', 'prints', 'crochet'];
@@ -251,7 +330,7 @@ export async function getCategories() {
 }
 
 export async function search(q: string, filters: { category?: Category } = {}): Promise<{ makers: Maker[]; products: Product[] }> {
-  load();
+  await ready();
   const t = q.trim().toLowerCase();
   const words = t.split(/\s+/).filter(Boolean);
   const hit = (s: string) => words.every((w) => s.toLowerCase().includes(w));
@@ -265,22 +344,22 @@ export async function search(q: string, filters: { category?: Category } = {}): 
   return clone({ makers, products });
 }
 export async function getSimilar(productId: string): Promise<Product[]> {
-  load(); const p = productOf(productId); if (!p) return [];
+  await ready(); const p = productOf(productId); if (!p) return [];
   return clone(state.products.filter((x) => x.id !== p.id && visible(x) && !x.sold && x.makerId === p.makerId).slice(0, 3).map(view));
 }
 
 // ---------- follow, save, boards ----------
 
 export async function toggleFollow(makerId: string): Promise<boolean> {
-  load(); const m = makerOf(makerId); const on = !state.follows.includes(makerId);
+  await ready(); const m = makerOf(makerId); const on = !state.follows.includes(makerId);
   state.follows = on ? [...state.follows, makerId] : state.follows.filter((x) => x !== makerId);
   if (m) m.followers += on ? 1 : -1;
   save(); return on;
 }
-export async function getFollowing(): Promise<Maker[]> { load(); return clone(state.makers.filter((m) => state.follows.includes(m.id)).map(viewMaker)); }
+export async function getFollowing(): Promise<Maker[]> { await ready(); return clone(state.makers.filter((m) => state.follows.includes(m.id)).map(viewMaker)); }
 /** New pieces and posts from followed makers, newest first. */
 export async function getFollowingFeed() {
-  load();
+  await ready();
   type Upd = { makerId: string; at: string; kind: 'pieces'; products: Product[] } | { makerId: string; at: string; kind: 'post'; post: Post };
   const out: Upd[] = [];
   for (const id of state.follows) {
@@ -291,7 +370,7 @@ export async function getFollowingFeed() {
   return clone(out.sort((a, b) => b.at.localeCompare(a.at)));
 }
 export async function toggleSave(productId: string): Promise<boolean> {
-  load();
+  await ready();
   if (state.saves.includes(productId)) {
     state.saves = state.saves.filter((x) => x !== productId);
     state.boards.forEach((b) => { b.productIds = b.productIds.filter((x) => x !== productId); });
@@ -300,23 +379,23 @@ export async function toggleSave(productId: string): Promise<boolean> {
   state.saves = [productId, ...state.saves]; save(); return true;
 }
 export async function getSaved(): Promise<Product[]> {
-  load(); return clone(state.saves.map(productOf).filter((p): p is Product => !!p).map(view));
+  await ready(); return clone(state.saves.map(productOf).filter((p): p is Product => !!p).map(view));
 }
-export async function getBoards(): Promise<Board[]> { load(); return clone(state.boards); }
+export async function getBoards(): Promise<Board[]> { await ready(); return clone(state.boards); }
 export async function createBoard(name: string): Promise<Board> {
-  load(); const b: Board = { id: uid('b'), name: name.trim() || 'New board', productIds: [] }; state.boards.push(b); save(); return clone(b);
+  await ready(); const b: Board = { id: newId(), name: name.trim().slice(0, 60) || 'New board', productIds: [] }; state.boards.push(b); save(); return clone(b);
 }
 export async function addToBoard(boardId: string, productId: string) {
-  load(); const b = state.boards.find((x) => x.id === boardId); if (!b) return;
+  await ready(); const b = state.boards.find((x) => x.id === boardId); if (!b) return;
   if (!state.saves.includes(productId)) state.saves.unshift(productId);
   if (!b.productIds.includes(productId)) b.productIds.unshift(productId);
   save();
 }
 export async function removeFromBoard(boardId: string, productId: string) {
-  load(); const b = state.boards.find((x) => x.id === boardId); if (!b) return;
+  await ready(); const b = state.boards.find((x) => x.id === boardId); if (!b) return;
   b.productIds = b.productIds.filter((x) => x !== productId); save();
 }
-export async function deleteBoard(boardId: string) { load(); state.boards = state.boards.filter((b) => b.id !== boardId); save(); }
+export async function deleteBoard(boardId: string) { await ready(); state.boards = state.boards.filter((b) => b.id !== boardId); save(); }
 
 // ---------- bag + 15-minute holds ----------
 
@@ -335,7 +414,7 @@ function shippingFor(m: Maker, itemsCents: number, delivery: Delivery = 'locker'
   return delivery === 'door' ? 690 : 490;
 }
 export async function getBag(): Promise<BagView> {
-  load(); activeHolds();
+  await ready(); activeHolds();
   const lines = state.bag.map((l) => ({ ...l, product: productOf(l.productId) })).filter((l) => l.product) as (BagLine & { product: Product })[];
   const makerIds = Array.from(new Set(lines.map((l) => l.product.makerId)));
   const groups = makerIds.map((id) => {
@@ -355,11 +434,11 @@ export async function getBag(): Promise<BagView> {
 }
 /** For checkout: the hold timer and how many pieces it covers. */
 export async function getHoldInfo() { const b = await getBag(); return { endsAt: b.holdEndsAt, count: b.heldCount }; }
-export async function getBagCount() { load(); return state.bag.reduce((a, l) => a + l.qty, 0); }
+export async function getBagCount() { await ready(); return state.bag.reduce((a, l) => a + l.qty, 0); }
 
 export type AddResult = { ok: true } | { ok: false; reason: 'sold' | 'held' | 'size' | 'missing' };
 export async function addToBag(line: BagLine): Promise<AddResult> {
-  load();
+  await ready();
   const p = productOf(line.productId);
   if (!p || !buyable(p)) return { ok: false, reason: 'missing' };
   if (p.sold) return { ok: false, reason: 'sold' };
@@ -372,23 +451,23 @@ export async function addToBag(line: BagLine): Promise<AddResult> {
   holdMine(p.id);
   save(); return { ok: true };
 }
-export async function isInBag(productId: string) { load(); return state.bag.some((l) => l.productId === productId); }
+export async function isInBag(productId: string) { await ready(); return state.bag.some((l) => l.productId === productId); }
 export async function setBagQty(productId: string, variant: Record<string, string> | undefined, qty: number) {
-  load(); const p = productOf(productId);
+  await ready(); const p = productOf(productId);
   const l = state.bag.find((x) => x.productId === productId && JSON.stringify(x.variant ?? {}) === JSON.stringify(variant ?? {}));
   if (!l || !p) return;
   const others = bagQty(productId) - l.qty;
   l.qty = Math.max(1, Math.min(p.madeToOrder ? 10 : freeFor(p) - others, qty)); holdMine(productId); save();
 }
 export async function removeFromBag(productId: string, variant?: Record<string, string>) {
-  load();
+  await ready();
   state.bag = state.bag.filter((x) => !(x.productId === productId && JSON.stringify(x.variant ?? {}) === JSON.stringify(variant ?? {})));
   holdMine(productId);
   save();
 }
 /** Hold ended: hold it again if enough is still free. */
 export async function holdAgain(productId: string): Promise<AddResult> {
-  load(); const p = productOf(productId); if (!p) return { ok: false, reason: 'missing' };
+  await ready(); const p = productOf(productId); if (!p) return { ok: false, reason: 'missing' };
   if (freeFor(p) < bagQty(productId)) return { ok: false, reason: 'held' };
   holdMine(productId); save(); return { ok: true };
 }
@@ -413,7 +492,7 @@ export async function quote(makerIds: string[] | undefined, delivery: Delivery, 
 export type CheckoutResult = { ok: true; groupId: string } | { ok: false; reason: string };
 /** Test mode: no money moves. The real version creates one Stripe PaymentIntent per maker. */
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
-  load(); activeHolds();
+  await ready(); activeHolds();
   const q = await quote(input.makerIds, input.delivery, input.gift?.wrapMakers);
   if (!q.rows.length) return { ok: false, reason: 'Your bag is empty.' };
   for (const r of q.rows) for (const l of r.lines) {
@@ -447,27 +526,27 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   if (input.name) state.me.name = input.name.split(' ')[0];
   save(); return { ok: true, groupId };
 }
-const isMine = (o: Order) => o.buyer.email === state.me.email || o.buyer.email === DEMO_ME.email;
+const isMine = (o: Order) => (account ? !!account.email && o.buyer.email === account.email : o.buyer.email === state.me.email || o.buyer.email === DEMO_ME.email);
 export async function getOrders(): Promise<(Order & { maker: Maker; reviewed: boolean })[]> {
-  load();
+  await ready();
   return clone(state.orders.filter(isMine).map((o) => ({ ...o, maker: viewMaker(makerOf(o.makerId)!), reviewed: o.lines.every((l) => state.reviews.some((r) => r.orderItemId === `${o.id}:${l.productId}`)) })));
 }
 export async function getOrderGroup(groupId: string) {
-  load(); return clone(state.orders.filter((o) => o.paymentGroupId === groupId).map((o) => ({ ...o, maker: viewMaker(makerOf(o.makerId)!) })));
+  await ready(); return clone(state.orders.filter((o) => o.paymentGroupId === groupId).map((o) => ({ ...o, maker: viewMaker(makerOf(o.makerId)!) })));
 }
 /** 14-day returns on ready pieces (not made to order or private/custom). Sends the maker a note. */
 export function canReturn(o: Order) {
   return o.status === 'delivered' && !o.returnRequestedAt && !!o.deliveredAt && now() - new Date(o.deliveredAt).getTime() < 14 * DAY && o.lines.every((l) => !l.product.madeToOrder && !l.product.privateFor);
 }
 export async function requestReturn(orderId: string, reason: string) {
-  load(); const o = state.orders.find((x) => x.id === orderId); if (!o || !isMine(o) || !canReturn(o)) return false;
+  await ready(); const o = state.orders.find((x) => x.id === orderId); if (!o || !isMine(o) || !canReturn(o)) return false;
   o.returnRequestedAt = new Date().toISOString(); o.returnReason = reason.trim();
   state.messages.push({ id: uid('m'), makerId: o.makerId, fromMe: true, at: o.returnRequestedAt, text: `I’d like to return order #UL-${o.number}${reason.trim() ? `: ${reason.trim()}` : '.'}` });
   save(); return true;
 }
 /** Only the buyer of a delivered order can review it. */
 export async function addReview(orderId: string, productId: string, rating: number, text: string) {
-  load(); const o = state.orders.find((x) => x.id === orderId);
+  await ready(); const o = state.orders.find((x) => x.id === orderId);
   if (!o || !isMine(o) || o.status !== 'delivered') return false;
   const key = `${orderId}:${productId}`;
   state.reviews = state.reviews.filter((r) => r.orderItemId !== key);
@@ -485,7 +564,7 @@ export function replyLine(m: Pick<Maker, 'name' | 'replyHours'>) {
   return m.replyHours <= 24 ? `${m.name} usually replies within a day` : `${m.name} usually replies within a few days`;
 }
 export async function getThreads() {
-  load();
+  await ready();
   const out: { maker: Maker; last: ChatMessage; unread: boolean }[] = [];
   for (const m of state.makers) {
     const msgs = state.messages.filter((x) => x.makerId === m.id && (x.buyer ?? MY_CART) === MY_CART);
@@ -496,19 +575,19 @@ export async function getThreads() {
   return clone(out.sort((a, b) => b.last.at.localeCompare(a.last.at)));
 }
 export async function getUnreadCount() { return (await getThreads()).filter((t) => t.unread).length; }
-export async function getMessages(makerId: string) { load(); return clone(state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART)); }
+export async function getMessages(makerId: string) { await ready(); return clone(state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART)); }
 export async function markThreadRead(makerId: string) {
-  load(); const msgs = state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART); const last = msgs[msgs.length - 1];
+  await ready(); const msgs = state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART); const last = msgs[msgs.length - 1];
   if (last && !last.fromMe && !state.readThreads.includes(`${makerId}:${last.id}`)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
 }
 export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string): Promise<ChatMessage | null> {
-  load(); if (!text.trim() && !imageUrl) return null;
+  await ready(); if (!text.trim() && !imageUrl) return null;
   const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl };
   state.messages.push(msg); save(); return clone(msg);
 }
 export const BUDGET_LABEL: Record<BudgetBand, string> = { under_100: 'Under 100€', '100_200': '100–200€', '200_400': '200–400€', not_sure: 'Not sure' };
 export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' | 'createdAt' | 'buyerName'>): Promise<CustomRequest> {
-  load();
+  await ready();
   const req: CustomRequest = { ...r, id: uid('cr'), status: 'sent', createdAt: new Date().toISOString(), buyerName: state.me.name };
   state.requests.unshift(req);
   const when = r.when === 'by_date' && r.date ? ` · by ${r.date}` : ' · no rush';
@@ -519,13 +598,13 @@ export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' |
 // ---------- maker applications + admin ----------
 
 export async function submitApplication(a: Omit<MakerApplication, 'id' | 'status' | 'createdAt'>): Promise<MakerApplication> {
-  load(); const app: MakerApplication = { ...a, id: uid('app'), status: 'pending', createdAt: new Date().toISOString() };
+  await ready(); const app: MakerApplication = { ...a, id: uid('app'), status: 'pending', createdAt: new Date().toISOString() };
   state.applications.unshift(app); save(); return clone(app);
 }
-export async function getApplications() { load(); return clone(state.applications); }
+export async function getApplications() { await ready(); return clone(state.applications); }
 /** Approve: creates the maker account (status approved, hidden until Go live) and, in the demo, makes it yours. */
 export async function approveApplication(id: string) {
-  load(); const a = state.applications.find((x) => x.id === id); if (!a || a.status !== 'pending') return;
+  await ready(); const a = state.applications.find((x) => x.id === id); if (!a || a.status !== 'pending') return;
   const slugBase = a.name.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') || 'maker';
   let slug = slugBase; let i = 2; while (state.makers.some((m) => m.slug === slug)) slug = `${slugBase}${i++}`;
   const maker: Maker = {
@@ -539,21 +618,21 @@ export async function approveApplication(id: string) {
   save();
 }
 export async function rejectApplication(id: string) {
-  load(); const a = state.applications.find((x) => x.id === id); if (a && a.status === 'pending') { a.status = 'rejected'; save(); }
+  await ready(); const a = state.applications.find((x) => x.id === id); if (a && a.status === 'pending') { a.status = 'rejected'; save(); }
 }
 
 // ---------- studio (maker side) ----------
 
-export async function getMyMaker(): Promise<Maker | null> { load(); const m = state.myMakerId && makerOf(state.myMakerId); return m ? clone(viewMaker(m)) : null; }
-export async function switchToDemoMaker() { load(); state.myMakerId = 'mara'; save(); }
+export async function getMyMaker(): Promise<Maker | null> { await ready(); const m = state.myMakerId && makerOf(state.myMakerId); return m ? clone(viewMaker(m)) : null; }
+export async function switchToDemoMaker() { await ready(); state.myMakerId = 'mara'; save(); }
 export async function updateMyMaker(patch: Partial<Maker>) {
-  load(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return;
+  await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return;
   const { id: _i, slug: _s, status: _st, ...rest } = patch;
   Object.assign(m, rest); m.lastActiveAt = new Date().toISOString(); save();
 }
 /** Steps to Go live: profile, 3 pieces, payouts (video optional). */
 export async function getChecklist() {
-  load(); const m = state.myMakerId ? makerOf(state.myMakerId) : undefined; if (!m) return null;
+  await ready(); const m = state.myMakerId ? makerOf(state.myMakerId) : undefined; if (!m) return null;
   const pieces = state.products.filter((p) => p.makerId === m.id && p.status === 'live').length;
   const steps = {
     profile: !!(m.tagline && m.portraitUrl && m.collage.length === 3),
@@ -568,13 +647,13 @@ export async function goLive(): Promise<boolean> {
   const m = makerOf(state.myMakerId!)!; m.status = 'live'; m.liveAt = new Date().toISOString(); save(); return true;
 }
 export async function getStudioProducts(): Promise<Product[]> {
-  load(); return clone(state.products.filter((p) => p.makerId === state.myMakerId).map(view));
+  await ready(); return clone(state.products.filter((p) => p.makerId === state.myMakerId).map(view));
 }
 export async function getMyProduct(id: string): Promise<Product | null> {
-  load(); const p = productOf(id); return p && p.makerId === state.myMakerId ? clone(view(p)) : null;
+  await ready(); const p = productOf(id); return p && p.makerId === state.myMakerId ? clone(view(p)) : null;
 }
 export async function upsertProduct(p: Partial<Product>): Promise<Product> {
-  load();
+  await ready();
   const existing = p.id ? productOf(p.id) : undefined;
   const base: Product = existing ?? {
     id: uid('p'), makerId: state.myMakerId!, title: 'Untitled piece', description: '', priceCents: 0, currency: 'EUR', images: [],
@@ -596,47 +675,47 @@ export async function upsertProduct(p: Partial<Product>): Promise<Product> {
   save(); return clone(view(next));
 }
 export async function deleteProduct(id: string) {
-  load(); state.products = state.products.filter((p) => !(p.id === id && p.makerId === state.myMakerId));
+  await ready(); state.products = state.products.filter((p) => !(p.id === id && p.makerId === state.myMakerId));
   state.bag = state.bag.filter((l) => l.productId !== id); save();
 }
 export async function getStudioOrders(): Promise<Order[]> {
-  load(); return clone(state.orders.filter((o) => o.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  await ready(); return clone(state.orders.filter((o) => o.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 }
 export async function getStudioOrder(id: string): Promise<Order | null> {
-  load(); const o = state.orders.find((x) => x.id === id && x.makerId === state.myMakerId); return o ? clone(o) : null;
+  await ready(); const o = state.orders.find((x) => x.id === id && x.makerId === state.myMakerId); return o ? clone(o) : null;
 }
 export async function markPacking(orderId: string) {
-  load(); const o = state.orders.find((x) => x.id === orderId && x.makerId === state.myMakerId); if (o && o.status === 'paid') { o.status = 'packing'; save(); }
+  await ready(); const o = state.orders.find((x) => x.id === orderId && x.makerId === state.myMakerId); if (o && o.status === 'paid') { o.status = 'packing'; save(); }
 }
 /** Maker presses "Mark as shipped". In the real version this also releases her payout. */
 export async function markShipped(orderId: string, tracking?: string) {
-  load(); const o = state.orders.find((x) => x.id === orderId && x.makerId === state.myMakerId);
+  await ready(); const o = state.orders.find((x) => x.id === orderId && x.makerId === state.myMakerId);
   if (!o || (o.status !== 'paid' && o.status !== 'packing')) return;
   o.status = 'shipped'; o.shippedAt = new Date().toISOString(); if (tracking?.trim()) o.trackingNumber = tracking.trim(); save();
 }
 /** Demo helper: the parcel arrives (real version: from the carrier's tracking). */
 export async function markDelivered(orderId: string) {
-  load(); const o = state.orders.find((x) => x.id === orderId); if (o && o.status === 'shipped') { o.status = 'delivered'; o.deliveredAt = new Date().toISOString(); save(); }
+  await ready(); const o = state.orders.find((x) => x.id === orderId); if (o && o.status === 'shipped') { o.status = 'delivered'; o.deliveredAt = new Date().toISOString(); save(); }
 }
 export async function getStats(): Promise<MakerStats> {
-  load(); const m = state.myMakerId ? makerOf(state.myMakerId) : undefined;
+  await ready(); const m = state.myMakerId ? makerOf(state.myMakerId) : undefined;
   const s = (m && state.stats[m.id]) || { views: 0, viewsChangePct: 0, saves: 0, savesChange: 0, followers: 0, followersChange: 0, avgReplyHours: 0, weeklySalesCents: [0, 0, 0, 0, 0, 0, 0, 0] };
   return clone({ ...s, followers: m?.followers ?? 0 });
 }
 export async function getMostLoved(): Promise<Product[]> {
-  load(); return clone(state.products.filter((p) => p.makerId === state.myMakerId && p.status === 'live').slice(0, 3).map(view));
+  await ready(); return clone(state.products.filter((p) => p.makerId === state.myMakerId && p.status === 'live').slice(0, 3).map(view));
 }
 export async function createPost(p: { kind: PostKind; caption: string; imageUrl?: string; seconds?: number; productIds: string[]; showAsStory?: boolean }) {
-  load(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return null;
+  await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return null;
   const post: Post = { ...p, id: uid('post'), makerId: m.id, createdAt: new Date().toISOString() };
   state.posts.unshift(post);
   if (p.kind === 'video' && p.showAsStory && p.imageUrl) m.video = { posterUrl: p.imageUrl, caption: p.caption, seconds: p.seconds ?? 30, hasCaptions: true };
   save(); return clone(post);
 }
-export async function getStudioRequests() { load(); return clone(state.requests.filter((r) => r.makerId === state.myMakerId)); }
+export async function getStudioRequests() { await ready(); return clone(state.requests.filter((r) => r.makerId === state.myMakerId)); }
 /** Studio inbox: one thread per buyer. */
 export async function getStudioThreads() {
-  load(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
+  await ready(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
   const keys = Array.from(new Set(msgs.map((x) => x.buyer ?? MY_CART)));
   return clone(keys.map((k) => {
     const mine = msgs.filter((x) => (x.buyer ?? MY_CART) === k);
@@ -645,11 +724,11 @@ export async function getStudioThreads() {
   }).sort((a, b) => b.last.at.localeCompare(a.last.at)));
 }
 export async function getStudioMessages(buyer: string) {
-  load(); return clone(state.messages.filter((x) => x.makerId === state.myMakerId && (x.buyer ?? MY_CART) === buyer));
+  await ready(); return clone(state.messages.filter((x) => x.makerId === state.myMakerId && (x.buyer ?? MY_CART) === buyer));
 }
 /** Maker answers a buyer (studio side of the same thread). */
 export async function replyAsMaker(text: string, buyer: string = MY_CART) {
-  load(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m || !text.trim()) return;
+  await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m || !text.trim()) return;
   state.messages.push({ id: uid('m'), makerId: m.id, buyer: buyer === MY_CART ? undefined : buyer, fromMe: false, text: text.trim(), at: new Date().toISOString() });
   m.lastActiveAt = new Date().toISOString();
   if (buyer === MY_CART) state.requests.filter((r) => r.makerId === m.id && r.status === 'sent').forEach((r) => { r.status = 'replied'; });
@@ -657,7 +736,7 @@ export async function replyAsMaker(text: string, buyer: string = MY_CART) {
 }
 /** After a custom request: the maker sends a private listing only that buyer can see and buy. */
 export async function sendPrivateListing(requestId: string, l: { title: string; priceCents: number; shipsWithinDays: number; description: string; imageUrl?: string }) {
-  load(); const r = state.requests.find((x) => x.id === requestId && x.makerId === state.myMakerId); const m = r && makerOf(r.makerId);
+  await ready(); const r = state.requests.find((x) => x.id === requestId && x.makerId === state.myMakerId); const m = r && makerOf(r.makerId);
   if (!r || !m) return null;
   const p: Product = {
     id: uid('p'), makerId: m.id, title: l.title.trim() || `${r.kind} for ${r.buyerName}`, description: l.description.trim(), subtitle: `Made for ${r.buyerName}`,
@@ -672,20 +751,20 @@ export async function sendPrivateListing(requestId: string, l: { title: string; 
   save(); return clone(p);
 }
 export async function declineRequest(requestId: string) {
-  load(); const r = state.requests.find((x) => x.id === requestId && x.makerId === state.myMakerId); if (!r) return;
+  await ready(); const r = state.requests.find((x) => x.id === requestId && x.makerId === state.myMakerId); if (!r) return;
   r.status = 'declined';
   state.messages.push({ id: uid('m'), makerId: r.makerId, fromMe: false, text: 'Thank you for asking! I can’t take this one on right now.', at: new Date().toISOString(), requestId: r.id });
   save();
 }
 /** Reviews of my studio, and my public reply under one. */
-export async function getStudioReviews() { load(); return clone(state.reviews.filter((r) => r.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => ({ ...r, productTitle: productOf(r.productId)?.title ?? '' }))); }
+export async function getStudioReviews() { await ready(); return clone(state.reviews.filter((r) => r.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => ({ ...r, productTitle: productOf(r.productId)?.title ?? '' }))); }
 export async function replyToReview(reviewId: string, text: string) {
-  load(); const r = state.reviews.find((x) => x.id === reviewId && x.makerId === state.myMakerId); if (!r) return;
+  await ready(); const r = state.reviews.find((x) => x.id === reviewId && x.makerId === state.myMakerId); if (!r) return;
   r.reply = text.trim() || undefined; save();
 }
-export async function getPayouts() { load(); return state.myMakerId ? (state.payouts[state.myMakerId] ?? 'not_connected') : 'not_connected'; }
+export async function getPayouts() { await ready(); return state.myMakerId ? (state.payouts[state.myMakerId] ?? 'not_connected') : 'not_connected'; }
 /** Test mode until Stripe Connect is set up: marks payouts as connected. */
-export async function connectPayouts() { load(); if (state.myMakerId) { state.payouts[state.myMakerId] = 'connected'; save(); } }
+export async function connectPayouts() { await ready(); if (state.myMakerId) { state.payouts[state.myMakerId] = 'connected'; save(); } }
 
 /** Images: in the demo a resized data URL. Real version uploads to Supabase Storage. */
 export async function uploadImage(file: File): Promise<string> {
