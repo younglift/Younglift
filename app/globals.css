@@ -26,6 +26,10 @@
   --u-graphite-shade:rgb(16 17 20);                 /* the colour of the top and bottom shades over photos */
   --u-graphite-glass:rgb(20 21 24 / .55);           /* bag circle and round icon buttons on For you / the shop */
   --u-graphite-base:#5d5e60;                        /* For you base where no photo covers it */
+  /* Studio v2 (Matas 2026-12-08, docs/design/screens/png/studio-v2/): graphite page, darker cards, no photo wash. */
+  --u-studio-bg:var(--u-graphite);
+  --u-studio-card:#1e1f22;
+  --u-studio-line:rgba(255,250,237,.10);
   --u-nav-bg:rgb(20 21 23 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
   --u-line:rgba(255,250,237,.16);                   /* dividers */
   --u-accent:#f3d27a;                               /* butter: the only accent (selected, active dot, progress) */

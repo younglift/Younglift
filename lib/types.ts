@@ -1,11 +1,11 @@
 // Shared data contract (docs/ai/SHARED.md). Updated 2026-11-24 for design 07 (docs/design/HANDOFF-07.md).
 // Changes need a PR both founders approve. Money is always integer cents.
 
-export type Category = 'jewelry' | 'ceramics' | 'crochet' | 'clothing' | 'accessories' | 'home' | 'prints' | 'other'
+export type Category = 'jewelry' | 'ceramics' | 'crochet' | 'clothing' | 'accessories' | 'home' | 'prints' | 'leather' | 'wood' | 'other'   // leather, wood: Studio v2 (2026-12-08)
 export type Country = 'LT' | 'LV' | 'EE' | 'PL' | 'DE'
 
-/** applied → approved (sees Studio, profile hidden) → live (buyers can find her). */
-export type MakerStatus = 'applied' | 'approved' | 'live'
+/** Studio v2: applied (shop made, hidden, waiting for review) → approved (can finish, still hidden) → live (buyers can find her); or rejected. */
+export type MakerStatus = 'applied' | 'approved' | 'live' | 'rejected'
 /** Slides buyers swipe through on her profile (profile editor step 4). */
 export type Slide = 'work' | 'meet' | 'process' | 'piece'
 /** How the maker wants to be called (FIXES 12.4). Missing = 'they'. Copy uses the maker's name; pronoun() only for the rare sentence that needs one. */
@@ -33,6 +33,7 @@ export type Maker = {
   collage: string[]          // 3 product ids that open her profile
   slideOrder: Slide[]
   thankYouNote?: string
+  link?: string              // Instagram or website (Studio v2 "About you", optional)
   isFollowing?: boolean
   storyWatched?: boolean     // this buyer has watched her video full screen once (FIXES 13.7, data layer `watchedStories`)
   rating?: { avg: number; count: number }   // computed from reviews

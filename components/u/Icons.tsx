@@ -28,3 +28,8 @@ export const SoundOn = ({ size }: P) => <svg {...s(size)}><path d="M4 9.5h3.5L12
 export const Pause = ({ size }: P) => <svg {...s(size)} fill="currentColor" stroke="none"><rect x="6.5" y="5" width="4" height="14" rx="1" /><rect x="13.5" y="5" width="4" height="14" rx="1" /></svg>;
 export const Star = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'currentColor' : 'none'}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" /></svg>;
 export const ChevronDown = ({ size }: P) => <svg {...s(size)}><path d="M6 9l6 6 6-6" /></svg>;
+// Studio v2 rows (2026-12-08)
+export const Video = ({ size }: P) => <svg {...s(size)}><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3" /></svg>;
+export const Gift = ({ size }: P) => <svg {...s(size)}><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z" /></svg>;
+export const Card = ({ size }: P) => <svg {...s(size)}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>;
+export const Eye = ({ size }: P) => <svg {...s(size)}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>;

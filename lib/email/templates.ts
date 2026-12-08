@@ -104,27 +104,28 @@ ${small('Press “Mark as shipped” in Studio when it’s sent. You get paid as
   return frame({ subject: `New order ${num(o.number)}: ${what(o)}`, preheader: `Send it by ${day(o.shipBy)}.`, body, text, why: 'You get this email because you sell on Uplift.' });
 }
 
-/** Right after "Apply to join". */
+/** Right after "Send to Uplift" (Studio v2): the shop exists, hidden, waiting for review. */
 export function applicationReceived(d: { name: string }): Email {
-  const body = `${title(`Thank you, ${d.name}!`)}
-${lead('We got your application. We look at every maker’s work by hand and reply within 3 days.')}
-${section(`${label('What happens next')}
-  <div style="font-size:15px;line-height:1.6;color:#fffaed;">1. We look at your photos and story.<br>2. You get an email from us, yes or not yet.<br>3. If yes, you set up your studio and first pieces.</div>`)}
-${small('Nothing to do now. If you want to add something, just reply to this email.')}`;
-  const text = `Thank you, ${d.name}!\n\nWe got your application. We look at every maker's work by hand and reply within 3 days.\n\n1. We look at your photos and story.\n2. You get an email from us, yes or not yet.\n3. If yes, you set up your studio and first pieces.`;
-  return frame({ subject: 'We got your application', preheader: 'We reply within 3 days.', body, text, why: 'You get this email because you applied to sell on Uplift.' });
+  const body = `${title(`Thanks, ${d.name}!`)}
+${lead('We got your shop. We look at every shop by hand: that it’s made by you, by hand, and well finished. We reply within 3 days.')}
+${section(`${label('Meanwhile, finish your shop')}
+  <div style="font-size:15px;line-height:1.6;color:#fffaed;">A short video of you at work (15–60 s).<br>More pieces: shops with 6 or more sell more.<br>Gift wrap and free shipping, if you like.</div>
+  ${small('Your shop stays hidden until we say yes.')}`)}
+${button('Open my studio', '/studio')}
+${small('Want to add something? Just reply to this email.')}`;
+  const text = `Thanks, ${d.name}!\n\nWe got your shop. We look at every shop by hand and reply within 3 days.\n\nMeanwhile, finish your shop: a short video of you at work, more pieces (shops with 6 or more sell more), gift wrap and free shipping if you like.\nYour shop stays hidden until we say yes.\n\nOpen your studio: https://www.upliftmakers.com/studio`;
+  return frame({ subject: 'We got your shop', preheader: 'We reply within 3 days. Your shop stays hidden until then.', body, text, why: 'You get this email because you opened a shop on Uplift.' });
 }
 
-/** Approved in /admin. */
+/** Approved in /admin (Studio v2): connect payouts and go live. */
 export function applicationApproved(d: { name: string }): Email {
   const body = `${title(`You’re in, ${d.name}!`)}
-${lead('We loved your work. Your studio on Uplift is ready to set up.')}
-${section(`${label('Three steps to go live')}
-  <div style="font-size:15px;line-height:1.6;color:#fffaed;">1. Your profile: photo, one line about your work.<br>2. Three pieces with photos and prices.<br>3. Payouts, so you get paid.</div>
-  ${small('A short video of you at work is optional, but buyers love it.')}`)}
-${button('Set up my studio', '/studio/welcome')}
-${small(`Sign in with this email address. Questions? Reply here, we’re happy to help.`)}`;
-  const text = `You're in, ${d.name}!\n\nWe loved your work. Your studio on Uplift is ready to set up.\n\n1. Your profile: photo, one line about your work.\n2. Three pieces with photos and prices.\n3. Payouts, so you get paid.\n\nSet up your studio: https://www.upliftmakers.com/studio/welcome\nSign in with this email address.`;
-  return frame({ subject: `You’re in, ${d.name}! Set up your Uplift studio`, preheader: 'Three steps and buyers can find you.', body, text, why: 'You get this email because you applied to sell on Uplift.' });
+${lead('We loved your work. One step and buyers can find your shop.')}
+${section(`${label('Before you go live')}
+  <div style="font-size:15px;line-height:1.6;color:#fffaed;">Connect payouts, so we can send you the money (5 minutes).<br>Then press Go live.</div>
+  ${small('A video and more pieces are optional, but buyers love them.')}`)}
+${button('Open my studio', '/studio')}
+${small('Sign in with this email address. Questions? Reply here, we’re happy to help.')}`;
+  const text = `You're in, ${d.name}!\n\nWe loved your work. One step and buyers can find your shop:\nConnect payouts (5 minutes), then press Go live.\nA video and more pieces are optional, but buyers love them.\n\nOpen your studio: https://www.upliftmakers.com/studio\nSign in with this email address.`;
+  return frame({ subject: `You’re in, ${d.name}! Connect payouts and go live`, preheader: 'One step and buyers can find your shop.', body, text, why: 'You get this email because you opened a shop on Uplift.' });
 }
-

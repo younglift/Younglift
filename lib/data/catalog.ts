@@ -21,11 +21,11 @@ export function toMaker(r: Row, followers: number): Maker & { ownerId?: string; 
     id: s(r.id), slug: s(r.slug), name: s(r.name), studio: s(r.studio), city: s(r.city), country: s(r.country, 'LT') as Maker['country'],
     categories: arr(r.categories) as Category[], pronouns: (s(r.pronouns, 'they') as Maker['pronouns']),
     tagline: s(r.tagline), bio: s(r.bio), portraitUrl: s(r.portrait_url), coverUrl: s(r.cover_url),
-    video: opt<Maker['video']>(r.video), status: s(r.status) === 'live' ? 'live' : 'approved', liveAt: opt<string>(r.live_at),
+    video: opt<Maker['video']>(r.video), status: (['applied', 'approved', 'live', 'rejected'].includes(s(r.status)) ? s(r.status) : 'applied') as Maker['status'], liveAt: opt<string>(r.live_at),
     followers, shipsInDays: [n(r.ships_min, 2), n(r.ships_max, 3)], replyHours: opt<number>(r.reply_hours),
     lastActiveAt: opt<string>(r.last_active_at), customRequestsOpen: r.custom_requests_open !== false,
     giftWrap: opt<Maker['giftWrap']>(r.gift_wrap), freeShippingFromCents: opt<number>(r.free_shipping_from_cents),
-    collage: arr(r.collage), slideOrder: arr(r.slide_order) as Maker['slideOrder'], thankYouNote: s(r.thank_you_note) || undefined,
+    collage: arr(r.collage), slideOrder: arr(r.slide_order) as Maker['slideOrder'], thankYouNote: s(r.thank_you_note) || undefined, link: opt<string>(r.link),
     ownerId: opt<string>(r.owner_id), payoutsConnected: r.payouts_connected === true,
   };
 }
@@ -53,7 +53,7 @@ const toApplication = (r: Row): MakerApplication => ({ id: s(r.id), name: s(r.na
 const makerCols: Partial<Record<keyof Maker, string>> = {
   name: 'name', studio: 'studio', city: 'city', country: 'country', categories: 'categories', pronouns: 'pronouns', tagline: 'tagline', bio: 'bio',
   portraitUrl: 'portrait_url', coverUrl: 'cover_url', video: 'video', customRequestsOpen: 'custom_requests_open', giftWrap: 'gift_wrap',
-  freeShippingFromCents: 'free_shipping_from_cents', collage: 'collage', slideOrder: 'slide_order', thankYouNote: 'thank_you_note', lastActiveAt: 'last_active_at',
+  freeShippingFromCents: 'free_shipping_from_cents', collage: 'collage', slideOrder: 'slide_order', thankYouNote: 'thank_you_note', lastActiveAt: 'last_active_at', link: 'link',
 };
 export function makerPatchRow(patch: Partial<Maker>): Row {
   const row: Row = {};
@@ -142,17 +142,22 @@ export async function goLiveRemote(): Promise<boolean> {
   const r = check(await sb.rpc('go_live'));
   return r.data === true;
 }
-export async function insertApplication(a: Omit<MakerApplication, 'id' | 'status' | 'createdAt'>): Promise<MakerApplication> {
+export type ShopInput = {
+  name: string; shopName: string; city: string; categories: Category[]; portraitUrl: string; about: string; link?: string
+  pieces: { title: string; priceCents: number; imageUrl: string }[]; makesItself: boolean
+}
+/** Studio v2 "Send to Uplift": the shop (hidden), its first pieces and the application, in one database call (submit_shop). */
+export async function submitShopRemote(shop: ShopInput): Promise<{ makerId: string; applicationId: string }> {
   const sb = await sbOrThrow();
-  const r = check(await sb.from('maker_applications').insert({
-    name: a.name.trim().slice(0, 80), email: a.email.trim().slice(0, 254), city: a.city.trim().slice(0, 60), country: a.country.trim().slice(0, 60),
-    link: a.link?.trim().slice(0, 300) || null, categories: a.categories, photos: a.photos.slice(0, 10), about: a.about.trim().slice(0, 3000),
-    makes_itself: a.makesItself, pronouns: a.pronouns ?? null,
-  }).select('*').single());
-  const app = toApplication(r.data as Row);
-  // the "we got it" email is sent by our server, to the sign-in email; a failure here doesn't undo the application
-  fetch('/api/applications/received', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: app.id }) }).catch(() => { /* best effort */ });
-  return app;
+  const r = check(await sb.rpc('submit_shop', {
+    shop: { name: shop.name, shopName: shop.shopName, city: shop.city, categories: shop.categories, portraitUrl: shop.portraitUrl, about: shop.about, link: shop.link ?? '' },
+    pieces: shop.pieces.map((p) => ({ title: p.title, priceCents: Math.round(p.priceCents), imageUrl: p.imageUrl })),
+    makes_itself: shop.makesItself,
+  }));
+  const out = r.data as { makerId: string; applicationId: string };
+  // "we got it" email from our server, to the sign-in address; a failure here doesn't undo anything
+  fetch('/api/applications/received', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: out.applicationId }) }).catch(() => { /* best effort */ });
+  return out;
 }
 export async function approveRemote(id: string): Promise<string | null> {
   const res = await fetch('/api/admin/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
