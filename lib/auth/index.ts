@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { User as SbUser } from '@supabase/supabase-js';
 import { hasSupabase, supabase } from './supabase';
 
-export type AuthUser = { id: string; email: string; firstName?: string; notifyDrops?: boolean };
+export type AuthUser = { id: string; email: string; firstName?: string; notifyDrops?: boolean; createdAt?: string };
 export type AuthState = { ready: boolean; user: AuthUser | null };
 
 export const CODE_LENGTH = 6;
@@ -22,7 +22,7 @@ const listeners = new Set<(s: AuthState) => void>();
 const set = (s: AuthState) => { state = s; listeners.forEach((f) => f(s)); };
 
 const fromSb = (u: SbUser | null | undefined): AuthUser | null =>
-  u ? { id: u.id, email: u.email ?? '', firstName: (u.user_metadata?.first_name as string) || undefined, notifyDrops: !!u.user_metadata?.notify_drops } : null;
+  u ? { id: u.id, email: u.email ?? '', firstName: (u.user_metadata?.first_name as string) || undefined, notifyDrops: !!u.user_metadata?.notify_drops, createdAt: u.created_at } : null;
 const readDemo = (): AuthUser | null => { try { const v = localStorage.getItem(DEMO_KEY); return v ? JSON.parse(v) : null; } catch { return null; } };
 const writeDemo = (u: AuthUser | null) => { try { if (u) localStorage.setItem(DEMO_KEY, JSON.stringify(u)); else localStorage.removeItem(DEMO_KEY); } catch { /* private mode */ } };
 
@@ -45,6 +45,11 @@ export function useAuth(): AuthState {
   return s;
 }
 export const currentUser = () => state.user;
+/** Outside React (the data layer): called now and on every change. Starts the auth listener. Returns unsubscribe. */
+export function onAuth(fn: (s: AuthState) => void): () => void {
+  listeners.add(fn); start(); fn(state);
+  return () => { listeners.delete(fn); };
+}
 
 export type SendResult = { ok: true } | { ok: false; reason: 'email' | 'wait' | 'network'; seconds?: number };
 export async function sendCode(email: string): Promise<SendResult> {

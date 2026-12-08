@@ -11,7 +11,7 @@ import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
 import ac from './account.module.css';
 import Icon from '@/components/u/Icon';
-import { signOut, useAuth } from '@/lib/auth';
+import { demoMode, signOut, useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
 const STEPS = ['Paid', 'Packing', 'On the way', 'Delivered'];
@@ -49,7 +49,7 @@ export default function Account() {
       <Wash src={orders[0]?.lines[0].product.images[0] ?? '/img/bracelet.jpg'} />
       <main className={`u-page ${ac.page}`}>
         <div className={ac.left}>
-        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{name.slice(0, 1)}</span></span><span><h1 className="hand">{name}</h1><span className="m sub">{me.city} · with us since {since}</span></span>
+        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{name.slice(0, 1)}</span></span><span><h1 className="hand">{name}</h1><span className="m sub">{me.city ? `${me.city} · ` : ''}with us since {since}</span></span>
           <span className={ac.stats}>
             <Link href="/following" className="gs"><b>{following?.length ?? 0}</b><span>following</span></Link>
             <Link href="/saved" className="gs"><b>{saved?.length ?? 0}</b><span>saved</span></Link>
@@ -93,7 +93,7 @@ export default function Account() {
           ))}
           <hr className="hr" />
           {row('privacy', 'Privacy & your data', '')}
-          {panel('privacy', <><Link className="link" href="/privacy">Privacy policy</Link> · <Link className="link" href="/terms">Terms</Link><br />Saved pieces and your bag stay only in this browser for now. <button type="button" className="link" onClick={async () => { await resetDemo(); toast('Demo data reset'); }}>Reset demo data</button></>)}
+          {panel('privacy', <><Link className="link" href="/privacy">Privacy policy</Link> · <Link className="link" href="/terms">Terms</Link><br />{user && !demoMode ? 'Your saved pieces, boards, follows and bag are kept with your account.' : 'Saved pieces and your bag stay only in this browser for now.'} <button type="button" className="link" onClick={async () => { await resetDemo(); toast('Demo data reset'); }}>Reset demo data</button></>)}
           <hr className="hr" />
           {row('help', 'Help & returns', '')}
           {panel('help', <>14-day returns on ready pieces, free. Made-to-order and custom pieces can’t be returned unless they arrive damaged. Write to the maker first; if you can’t agree, we step in.</>)}
