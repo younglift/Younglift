@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { takeIntent } from '@/lib/auth/gate';
 import { addToBag, getMakers, getProduct, toggleFollow, toggleSave } from '@/lib/data';
 import { onSyncProblem } from '@/lib/data/sync';   // also starts the account sync (phase 1)
+import { onDataError } from '@/lib/data';
 import { toast } from './Toast';
 
 const FLAG = 'uplift-join-welcome';
@@ -17,6 +18,7 @@ export default function AuthReturn() {
   const path = usePathname();
   const router = useRouter();
   const busy = useRef(false);
+  useEffect(() => onDataError((message) => toast(message)), []);
   useEffect(() => onSyncProblem((failing) => { if (failing) toast('Can’t reach your account right now. Your changes are kept here and will be saved.'); }), []);
   useEffect(() => {
     if (!ready || !user || busy.current || path?.startsWith('/join')) return;

@@ -97,8 +97,8 @@ export default function Editor({ initial }: { initial?: Product }) {
           <label className="fld"><span className="lbl">Price (€)</span><input className="inp" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={tried && euros(price) <= 0} placeholder="96" /></label>
           <label className="fld"><span className="lbl">Category</span><select className="inp" value={category} onChange={(e) => setCategory(e.target.value as Category)}>{CATS.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select></label>
         </div>
-        <label className="fld"><span className="lbl">Description</span><textarea className="inp" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Size, material, how to care for it." /></label>
-        <label className="fld"><span className="lbl">Materials</span><input className="inp" value={materials} onChange={(e) => setMaterials(e.target.value)} placeholder="Silver, Ceramic, Wool… (comma between)" /></label>
+        <label className="fld"><span className="lbl">Description</span><textarea className="inp" rows={3} maxLength={3000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Size, material, how to care for it." /></label>
+        <label className="fld"><span className="lbl">Materials</span><input className="inp" maxLength={300} value={materials} onChange={(e) => setMaterials(e.target.value)} placeholder="Silver, Ceramic, Wool… (comma between)" /></label>
       </div>
       <div className="g u-card u-stack">
         <span className="lbl">How is it made?</span>

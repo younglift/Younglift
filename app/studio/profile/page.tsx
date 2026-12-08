@@ -83,12 +83,12 @@ export default function StudioProfile() {
               <div className={`g u-card u-stack ${s.about}`}>
                 <div className={`row ${s.aboutPhoto}`}><Img small src={d.portraitUrl} alt="" className={`u-avatar ph ph-72 ${s.aboutFace}`} /><button type="button" className="sec gs" onClick={() => photo.current?.click()}>Change photo</button>
                   <input ref={photo} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ portraitUrl: await uploadImage(f) }); e.target.value = ''; }} /></div>
-                <label className="fld"><span className="lbl">Your name</span><input className="inp" value={d.name} onChange={(e) => set({ name: e.target.value })} /></label>
-                <label className="fld"><span className="lbl">Studio name</span><input className="inp" value={d.studio} onChange={(e) => set({ studio: e.target.value })} /><span className="m t-meta">Optional</span></label>
+                <label className="fld"><span className="lbl">Your name</span><input className="inp" maxLength={40} value={d.name} onChange={(e) => set({ name: e.target.value })} /></label>
+                <label className="fld"><span className="lbl">Studio name</span><input className="inp" maxLength={60} value={d.studio} onChange={(e) => set({ studio: e.target.value })} /><span className="m t-meta">Optional</span></label>
                 <div className="fld"><span className="lbl">How should buyers refer to you?</span><div className="chips">{PRONOUNS.map((x) => <button key={x} type="button" className="chip" aria-pressed={(d.pronouns ?? 'they') === x} onClick={() => set({ pronouns: x })}>{x}</button>)}</div></div>
                 <label className="fld"><span className="lbl">One line about your work</span><textarea className="inp" rows={2} maxLength={80} value={d.tagline} onChange={(e) => set({ tagline: e.target.value.slice(0, 80) })} /><span className="m t-meta">{d.tagline.length} / 80</span></label>
-                <label className="fld"><span className="lbl">About you</span><textarea className="inp" rows={3} value={d.bio} onChange={(e) => set({ bio: e.target.value })} /></label>
-                <label className="fld"><span className="lbl">City</span><input className="inp" value={d.city} onChange={(e) => set({ city: e.target.value })} /><span className="m t-meta">Shown on your profile and on “Made in” stickers.</span></label>
+                <label className="fld"><span className="lbl">About you</span><textarea className="inp" rows={3} maxLength={2000} value={d.bio} onChange={(e) => set({ bio: e.target.value })} /></label>
+                <label className="fld"><span className="lbl">City</span><input className="inp" maxLength={60} value={d.city} onChange={(e) => set({ city: e.target.value })} /><span className="m t-meta">Shown on your profile and on “Made in” stickers.</span></label>
               </div>
             ) : null}
 
@@ -120,7 +120,7 @@ export default function StudioProfile() {
                   {d.video ? <button type="button" className="sec gs" style={{ flex: 1 }} aria-pressed={d.video.hasCaptions} onClick={() => set({ video: { ...d.video!, hasCaptions: !d.video!.hasCaptions } })}>Captions {d.video.hasCaptions ? 'on' : 'off'}</button> : null}
                   {d.video ? <button type="button" className="sec" onClick={() => set({ video: undefined })}>Remove</button> : null}
                 </div>
-                {d.video?.hasCaptions ? <label className="fld"><span className="lbl">Caption</span><input className="inp" value={d.video.caption} onChange={(e) => set({ video: { ...d.video!, caption: e.target.value } })} /></label> : null}
+                {d.video?.hasCaptions ? <label className="fld"><span className="lbl">Caption</span><input className="inp" maxLength={300} value={d.video.caption} onChange={(e) => set({ video: { ...d.video!, caption: e.target.value } })} /></label> : null}
                 <span className="m t-small">No video? That’s fine. Your photo is shown instead, clearly labelled.</span>
               </div>
             ) : null}
@@ -146,7 +146,7 @@ export default function StudioProfile() {
                   {d.giftWrap?.enabled ? (
                     <div className={s.two}>
                       <label className="fld"><span className="lbl">Price (€)</span><input className="inp" inputMode="decimal" value={wrapPrice} onChange={(e) => setWrapPrice(e.target.value)} /></label>
-                      <label className="fld"><span className="lbl">What’s included</span><input className="inp" value={d.giftWrap.description} onChange={(e) => set({ giftWrap: { ...d.giftWrap!, description: e.target.value } })} /></label>
+                      <label className="fld"><span className="lbl">What’s included</span><input className="inp" maxLength={200} value={d.giftWrap.description} onChange={(e) => set({ giftWrap: { ...d.giftWrap!, description: e.target.value } })} /></label>
                     </div>
                   ) : null}
                   <hr className="hr" />

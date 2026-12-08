@@ -9,7 +9,8 @@
 // - Nothing here runs without Supabase keys (local dev, QA): then the demo works exactly as before.
 import { onAuth, type AuthUser } from '@/lib/auth';
 import { supabase } from '@/lib/auth/supabase';
-import { _anonPersonal, _applyPersonal, _live, _onChange, _personal, _setAccount, _setGate } from './mock';
+import { _anonPersonal, _applyPersonal, _live, _onChange, _personal, _setAccount, _setCatalog, _setGate } from './mock';
+import { fetchCatalog } from './catalog';
 import { type Personal, type Plan, emptyPersonal, isBlank, merge3, normPersonal, normPrefs, normTaste, normVariant, plan, planIsEmpty } from './personal';
 
 const GATE_MS = 6000;          // never block the app longer than this, even offline
@@ -143,6 +144,16 @@ function schedulePush() {
   pushTimer = setTimeout(() => void push(gen), PUSH_DELAY_MS);
 }
 
+// ---------- catalog (phase 2) ----------
+
+let lastCatalog = 0;
+/** Makers and pieces this visitor may see; a signed-in maker's own drafts come with it (RLS). */
+async function loadCatalog(my: number) {
+  const c = await fetchCatalog(uid ?? undefined);
+  if (my !== gen) return;
+  _setCatalog(c); lastCatalog = Date.now();
+}
+
 // ---------- account switches ----------
 
 function leave() {
@@ -157,15 +168,21 @@ function switchTo(user: AuthUser | null, open: () => void) {
   gen += 1; const my = gen;
   clearTimeout(pushTimer); clearTimeout(retryTimer); pushTimer = undefined;
   uid = user?.id ?? null; server = null; failures = 0; pushing = false; pulling = false; again = false;
-  if (!user) { ancestor = emptyPersonal(); _setAccount(null); open(); return; }
+  const timer = setTimeout(() => { if (my === gen) open(); }, GATE_MS);
+  const catalog = loadCatalog(my).catch((e) => { console.warn('[uplift] could not load the catalog, showing the last copy', e); });
+  if (!user) {
+    ancestor = emptyPersonal(); _setAccount(null);
+    void catalog.finally(() => { clearTimeout(timer); if (my === gen) open(); });
+    return;
+  }
   const cache = readCache(user.id);
   ancestor = cache?.base ?? cache?.local ?? emptyPersonal();
   _setAccount(identity(user), cache?.local ?? emptyPersonal());
-  const timer = setTimeout(() => { if (my === gen) open(); }, GATE_MS);
-  pull(my).catch((e) => {
+  const account = pull(my).catch((e) => {
     console.warn('[uplift] could not load your account data, will retry', e);
     if (my === gen) retryTimer = setTimeout(() => { if (my === gen) void pull(my).catch(() => { /* next focus or change retries */ }); }, 5000);
-  }).finally(() => { clearTimeout(timer); if (my === gen) open(); });
+  });
+  void Promise.allSettled([account, catalog]).then(() => { clearTimeout(timer); if (my === gen) open(); });
 }
 
 let started = false;
@@ -194,7 +211,9 @@ export function startSync() {
     switchTo(user, open);
   });
   const refresh = () => {
-    if (document.visibilityState !== 'visible' || !uid || !server || pushing || pulling || Date.now() - lastPull < REFRESH_MS) return;
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastCatalog >= REFRESH_MS) void loadCatalog(gen).catch(() => { /* try again later */ });
+    if (!uid || !server || pushing || pulling || Date.now() - lastPull < REFRESH_MS) return;
     void pull(gen).catch(() => { /* try again later */ });
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (pushTimer) void push(gen); } else refresh(); });
