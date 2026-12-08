@@ -53,7 +53,7 @@ Būsenos: ⬜ dar nepradėta · 🟡 daroma · ✅ nuspręsta
 | # | Ekranas | Būsena |
 |---|---|---|
 | C1 | Prisijungimas / registracija | ✅ |
-| C2 | El. laiškai (užsakymas, išsiųsta) | 🟡 laiškas su kodu ✅, užsakymo laiškai dar ne |
+| C2 | El. laiškai (užsakymas, išsiųsta) | 🟡 laiškas su kodu ✅; užsakymo ir paraiškos laiškai — juodraštis 2026-12-08 (`/dev/emails`), laukia patvirtinimo |
 | C3 | Tušti ekranai, klaidos, kraunasi | ⬜ |
 | C4 | Teisiniai puslapiai (/privacy, /terms, EN+LT) ✅ 2026-12-07; footer dar ne | 🟡 |
 
