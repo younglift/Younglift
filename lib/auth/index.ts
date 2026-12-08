@@ -21,8 +21,15 @@ let state: AuthState = { ready: false, user: null };
 const listeners = new Set<(s: AuthState) => void>();
 const set = (s: AuthState) => { state = s; listeners.forEach((f) => f(s)); };
 
+/** Name from our Name step, else the first word of the name Google gives (full_name / name). */
+const firstNameOf = (m: Record<string, unknown> | undefined) => {
+  const own = typeof m?.first_name === 'string' ? m.first_name.trim() : '';
+  if (own) return own;
+  const g = [m?.full_name, m?.name, m?.given_name].find((x): x is string => typeof x === 'string' && !!x.trim());
+  return g ? g.trim().split(/\s+/)[0].slice(0, 40) : undefined;
+};
 const fromSb = (u: SbUser | null | undefined): AuthUser | null =>
-  u ? { id: u.id, email: u.email ?? '', firstName: (u.user_metadata?.first_name as string) || undefined, notifyDrops: !!u.user_metadata?.notify_drops, createdAt: u.created_at } : null;
+  u ? { id: u.id, email: u.email ?? '', firstName: firstNameOf(u.user_metadata), notifyDrops: !!u.user_metadata?.notify_drops, createdAt: u.created_at } : null;
 const readDemo = (): AuthUser | null => { try { const v = localStorage.getItem(DEMO_KEY); return v ? JSON.parse(v) : null; } catch { return null; } };
 const writeDemo = (u: AuthUser | null) => { try { if (u) localStorage.setItem(DEMO_KEY, JSON.stringify(u)); else localStorage.removeItem(DEMO_KEY); } catch { /* private mode */ } };
 
@@ -102,6 +109,6 @@ export async function signInWith(provider: 'google' | 'apple', next: string) {
 
 export async function signOut() {
   const sb = await supabase();
-  if (sb) await sb.auth.signOut(); else writeDemo(null);
+  if (sb) await sb.auth.signOut({ scope: 'local' }); else writeDemo(null);   // this device only, like any shop
   set({ ready: true, user: null });
 }
