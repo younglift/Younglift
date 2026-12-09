@@ -6,7 +6,7 @@ import { getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine,
 import { clock, formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { BackButton } from '@/components/u/Bits';
-import { Camera, Send } from '@/components/u/Icons';
+import { Camera, Close, Send } from '@/components/u/Icons';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Inbox from '../Inbox';
@@ -32,8 +32,7 @@ function Listing({ id }: { id: string }) {
   );
 }
 
-function Chat() {
-  const { slug } = useParams<{ slug: string }>();
+function Chat({ slug }: { slug: string }) {
   const pieceId = useSearchParams().get('piece');
   const [m] = useData(() => getMaker(slug), [slug]);
   const [msgs] = useData(async () => { const x = await getMaker(slug); return x ? getMessages(x.id) : []; }, [slug]);
@@ -43,13 +42,34 @@ function Chat() {
     return id ? (await getProduct(id))?.product ?? null : null;
   }, [slug, pieceId]);
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (m) markThreadRead(m.id); }, [m, msgs]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs?.length]);
   if (m === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
   if (!m || !msgs) return <Loading />;
-  const send = async (t: string, img?: string) => { if (!t.trim() && !img) return; await sendMessage(m.id, t, msgs.length ? undefined : piece?.id, img); setText(''); };
+  async function send(body: string, attachment: File | null) {
+    if (!m || !msgs || sending || (!body.trim() && !attachment)) return;
+    setSending(true);
+    setError('');
+    try {
+      const image = attachment ? await uploadImage(attachment) : undefined;
+      if (attachment && (!image || image.startsWith('blob:'))) {
+        setError('This photo could not be read. Try another image.');
+        return;
+      }
+      await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image);
+      setText('');
+      setPhoto(null);
+    } catch {
+      setError('Message could not be sent. Try again.');
+    } finally {
+      setSending(false);
+    }
+  }
   const live = isActive(m);
   const reply = replyLine(m);
   let lastDay = '';
@@ -83,16 +103,30 @@ function Chat() {
             })}
             <div ref={end} />
           </div>
-          <div className={s.quick}>{(QUICK[m.categories[0]] ?? ['When does it ship?', 'Gift wrap?', 'Do you take custom orders?']).map((q) => <button key={q} type="button" className="gs" onClick={() => send(q)}>{q}</button>)}</div>
-          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(text); }}>
-            <button type="button" className="ic" aria-label="Add a photo" onClick={() => file.current?.click()}><Camera size={20} /></button>
-            <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) await send('', await uploadImage(f)); e.target.value = ''; }} />
-            <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="submit" aria-label="Send" className={`cta ${s.send}`} disabled={!text.trim()}><Send /></button>
+          <div className={s.quick}>{(QUICK[m.categories[0]] ?? ['When does it ship?', 'Gift wrap?', 'Do you take custom orders?']).map((q) => <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q, null)}>{q}</button>)}</div>
+          {photo && (
+            <div className={s.attachment}>
+              <span className={s.last} title={photo.name}>{photo.name}</span>
+              <button type="button" className="ic" aria-label="Remove photo" disabled={sending} onClick={() => { setPhoto(null); setError(''); }}><Close size={18} /></button>
+            </div>
+          )}
+          {error && <div role="alert" className={s.attachment}>{error}</div>}
+          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(text, photo); }}>
+            <button type="button" className="ic" aria-label={photo ? 'Replace photo' : 'Add a photo'} disabled={sending} onClick={() => file.current?.click()}><Camera size={20} /></button>
+            <input ref={file} type="file" accept="image/*" hidden disabled={sending} onChange={(e) => {
+              const selected = e.currentTarget.files?.[0];
+              if (selected) { setPhoto(selected); setError(''); }
+              e.currentTarget.value = '';
+            }} />
+            <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} value={text} disabled={sending} onChange={(e) => setText(e.target.value)} />
+            <button type="submit" aria-label="Send" className={`cta ${s.send}`} disabled={sending || (!text.trim() && !photo)}><Send /></button>
           </form>
         </div>
       </div>
     </>
   );
 }
-export default function ChatPage() { return <Suspense fallback={<Loading />}><Chat /></Suspense>; }
+export default function ChatPage() {
+  const { slug } = useParams<{ slug: string }>();
+  return <Suspense fallback={<Loading />}><Chat key={slug} slug={slug} /></Suspense>;
+}
