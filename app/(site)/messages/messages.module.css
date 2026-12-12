@@ -44,7 +44,7 @@
   .split{position:relative;z-index:1;display:grid;grid-template-columns:360px 1fr;gap:20px;max-width:1280px;margin:0 auto;padding:96px 24px 24px;height:100dvh}
   .side{display:flex;flex-direction:column;gap:12px;min-height:0}
   .side .list{overflow-y:auto}
-  .chat{height:100%;max-width:none;margin:0;border-radius:var(--u-r-card)}
+  .chat{height:100%;min-height:0;min-width:0;max-width:none;margin:0;border-radius:var(--u-r-card)}
   .head{margin:12px 12px 0}
   .compose{margin:0 12px 12px}
   .back{display:none !important}
