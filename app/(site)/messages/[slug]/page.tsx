@@ -13,6 +13,7 @@ import Inbox from '../Inbox';
 import s from '../messages.module.css';
 import Img from '@/components/u/Img';
 
+const PHOTO_ERROR = 'This photo could not be read. Try another image.';
 const QUICK: Record<string, string[]> = {
   jewelry: ['When does it ship?', 'Gift wrap?', 'Other sizes?'],
   ceramics: ['Do you ship to Riga?', 'Can I pick a glaze?', 'Gift wrap?'],
@@ -42,11 +43,14 @@ function Chat({ slug }: { slug: string }) {
     return id ? (await getProduct(id))?.product ?? null : null;
   }, [slug, pieceId]);
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (photo) return () => URL.revokeObjectURL(photo.preview);
+  }, [photo]);
   useEffect(() => { if (m) markThreadRead(m.id); }, [m, msgs]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs?.length]);
   if (m === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
@@ -58,7 +62,7 @@ function Chat({ slug }: { slug: string }) {
     try {
       const image = attachment ? await uploadImage(attachment) : undefined;
       if (attachment && (!image || image.startsWith('blob:'))) {
-        setError('This photo could not be read. Try another image.');
+        setError(PHOTO_ERROR);
         return;
       }
       await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image);
@@ -106,16 +110,22 @@ function Chat({ slug }: { slug: string }) {
           <div className={s.quick}>{(QUICK[m.categories[0]] ?? ['When does it ship?', 'Gift wrap?', 'Do you take custom orders?']).map((q) => <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q, null)}>{q}</button>)}</div>
           {photo && (
             <div className={s.attachment}>
-              <span className={s.last} title={photo.name}>{photo.name}</span>
+              {error !== PHOTO_ERROR && (
+                <Img key={photo.preview} className={s.preview} src={photo.preview} alt="Photo preview" onError={() => setError(PHOTO_ERROR)} />
+              )}
+              <span className={s.last} title={photo.file.name}>{photo.file.name}</span>
               <button type="button" className="ic" aria-label="Remove photo" disabled={sending} onClick={() => { setPhoto(null); setError(''); }}><Close size={18} /></button>
             </div>
           )}
           {error && <div role="alert" className={s.attachment}>{error}</div>}
-          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(text, photo); }}>
+          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(text, photo?.file ?? null); }}>
             <button type="button" className="ic" aria-label={photo ? 'Replace photo' : 'Add a photo'} disabled={sending} onClick={() => file.current?.click()}><Camera size={20} /></button>
             <input ref={file} type="file" accept="image/*" hidden disabled={sending} onChange={(e) => {
               const selected = e.currentTarget.files?.[0];
-              if (selected) { setPhoto(selected); setError(''); }
+              if (selected) {
+                setPhoto({ file: selected, preview: URL.createObjectURL(selected) });
+                setError('');
+              }
               e.currentTarget.value = '';
             }} />
             <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} value={text} disabled={sending} onChange={(e) => setText(e.target.value)} />
