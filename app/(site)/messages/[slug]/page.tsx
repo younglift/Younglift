@@ -46,13 +46,15 @@ function Chat({ slug }: { slug: string }) {
   const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (photo) return () => URL.revokeObjectURL(photo.preview);
   }, [photo]);
   useEffect(() => { if (m) markThreadRead(m.id); }, [m, msgs]);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs?.length]);
+  useEffect(() => {
+    if (historyRef.current) historyRef.current.scrollTop = 0;
+  }, [msgs?.length]);
   if (m === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
   if (!m || !msgs) return <Loading />;
   async function send(body: string, attachment: File | null) {
@@ -90,22 +92,23 @@ function Chat({ slug }: { slug: string }) {
             <span className="grow flex col"><span className="hand t-16">{m.name}</span><span className={`m ${s.status}`}><span className={`${s.dot} ${live ? s.live : ''}`} />{live ? 'Active now' : 'Offline'}</span></span>
             <Link href={`/m/${m.slug}`} className="m tap" style={{ fontSize: 13, padding: '0 6px' }}>Profile</Link>
           </div>
-          <div className={s.msgs} aria-live="polite">
-            {piece ? <Link href={`/p/${piece.id}`} className={`gs ${s.piece}`}><Img small src={piece.images[0]} alt="" /><span>{piece.title} · <b>{formatEUR(piece.priceCents)}</b></span></Link> : null}
-            {!msgs.length ? (
-              <div className={`g ${s.empty}`}><Img small src={m.portraitUrl} alt="" className="u-avatar" /><span className="hand t-18">Ask {m.name} anything</span>{reply ? <span className="m t-small">{reply}. You’ll get a notification when {m.name} replies.</span> : null}</div>
-            ) : null}
-            {msgs.map((x) => {
-              const day = shortDate(x.at); const show = day !== lastDay; lastDay = day;
-              const today = shortDate(new Date().toISOString()) === day;
-              return (
-                <div key={x.id} style={{ display: 'contents' }}>
-                  {show ? <span className={`m ${s.day}`}>{today ? 'Today' : day}</span> : null}
-                  <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt="Photo you sent" /> : null}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
-                </div>
-              );
-            })}
-            <div ref={end} />
+          <div ref={historyRef} className={s.msgs} aria-live="polite">
+            <div className={s.thread}>
+              {piece ? <Link href={`/p/${piece.id}`} className={`gs ${s.piece}`}><Img small src={piece.images[0]} alt="" /><span>{piece.title} · <b>{formatEUR(piece.priceCents)}</b></span></Link> : null}
+              {!msgs.length ? (
+                <div className={`g ${s.empty}`}><Img small src={m.portraitUrl} alt="" className="u-avatar" /><span className="hand t-18">Ask {m.name} anything</span>{reply ? <span className="m t-small">{reply}. You’ll get a notification when {m.name} replies.</span> : null}</div>
+              ) : null}
+              {msgs.map((x) => {
+                const day = shortDate(x.at); const show = day !== lastDay; lastDay = day;
+                const today = shortDate(new Date().toISOString()) === day;
+                return (
+                  <div key={x.id} style={{ display: 'contents' }}>
+                    {show ? <span className={`m ${s.day}`}>{today ? 'Today' : day}</span> : null}
+                    <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt="Photo you sent" /> : null}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
           <div className={s.quick}>{(QUICK[m.categories[0]] ?? ['When does it ship?', 'Gift wrap?', 'Do you take custom orders?']).map((q) => <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q, null)}>{q}</button>)}</div>
           {photo && (

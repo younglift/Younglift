@@ -19,7 +19,17 @@
 .status{font-size:12px;display:flex;align-items:center;gap:6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--u-track)}
 .dot.live{background:var(--u-online)}
-.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.msgs{
+  --edge:clamp(12px,4dvh,32px);
+  --fade:linear-gradient(to bottom,transparent,var(--u-ink) var(--edge),var(--u-ink) calc(100% - var(--edge)),transparent);
+  /* Anchor the scroll area at the newest message as photos load. */
+  flex:1;min-height:0;display:flex;flex-direction:column-reverse;
+  overflow-y:auto;overscroll-behavior-y:contain;
+  scrollbar-width:thin;scrollbar-color:var(--u-track) transparent;
+  scroll-padding-block:var(--edge);
+  -webkit-mask-image:var(--fade);mask-image:var(--fade);
+}
+.thread{flex:none;margin-bottom:auto;display:flex;flex-direction:column;gap:8px;padding:var(--edge) 12px}
 .piece{align-self:center;border-radius:var(--u-r-pill);padding:6px 14px 6px 6px;display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
 .piece img{width:36px;height:36px;border-radius:50%;object-fit:cover}
 .day{align-self:center;font-size:12px;padding:4px 0}
