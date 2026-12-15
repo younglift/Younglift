@@ -27,7 +27,7 @@ export const SAMPLES: Record<string, { name: string; who: 'Buyer' | 'Maker'; mak
   'order-confirmed': { name: 'Order confirmed (2 makers)', who: 'Buyer', make: () => orderConfirmed({ buyerName: 'Lina', orders: [inez, mara] }) },
   'order-confirmed-one': { name: 'Order confirmed (1 maker)', who: 'Buyer', make: () => orderConfirmed({ buyerName: 'Lina', orders: [mara] }) },
   'order-shipped': { name: 'Order shipped', who: 'Buyer', make: () => orderShipped({ buyerName: 'Lina', order: { ...mara, trackingNumber: 'CE473920115LT', trackingUrl: 'https://www.omniva.lt/' } }) },
-  'order-delivered': { name: 'Delivered: leave a review', who: 'Buyer', make: () => orderDelivered({ buyerName: 'Lina', order: mara, reviewUrl: '/account' }) },
+  'order-delivered': { name: 'Delivered: leave a review', who: 'Buyer', make: () => orderDelivered({ buyerName: 'Lina', order: mara, reviewUrl: '/account#orders' }) },
   'maker-new-order': { name: 'New order (to the maker)', who: 'Maker', make: () => makerNewOrder({ makerName: 'Inez', order: inez, buyerFirstName: 'Lina', buyerCity: 'Vilnius', orderUrl: '/studio/orders/o-1043' }) },
   'application-received': { name: 'Application received', who: 'Maker', make: () => applicationReceived({ name: 'Rūta' }) },
   'application-approved': { name: 'Application approved', who: 'Maker', make: () => applicationApproved({ name: 'Rūta' }) },

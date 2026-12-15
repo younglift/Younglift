@@ -43,9 +43,9 @@ ${d.orders.map((o) => section(`
 `)).join('')}
 ${many ? `${rows([['Paid in total', formatEURExact(total)]], true)}${divider()}` : ''}
 ${label('Delivery')}<div style="font-size:14px;color:#e8e2d6;line-height:1.5;margin:0 0 18px;">${esc(where(d.orders[0]))}</div>
-${button('See your order', '/account')}
+${button('See your order', '/account#orders')}
 ${small('Ready pieces can be returned within 14 days of delivery. The maker gets paid when your parcel is on its way.')}`;
-  const text = `Thank you, ${d.buyerName}!\n\n${d.orders.map((o) => `${num(o.number)} from ${o.makerName}\n${linesText(o)}\nDelivery: ${o.shippingCents ? formatEURExact(o.shippingCents) : 'Free'}${o.giftWrapCents ? `\nGift wrap: ${formatEURExact(o.giftWrapCents)}` : ''}\nTotal: ${formatEURExact(o.totalCents)}\nSends by ${day(o.shipBy)}.`).join('\n\n')}\n\nDelivery: ${where(d.orders[0])}\nYour order: https://www.upliftmakers.com/account\n\nReady pieces can be returned within 14 days of delivery.`;
+  const text = `Thank you, ${d.buyerName}!\n\n${d.orders.map((o) => `${num(o.number)} from ${o.makerName}\n${linesText(o)}\nDelivery: ${o.shippingCents ? formatEURExact(o.shippingCents) : 'Free'}${o.giftWrapCents ? `\nGift wrap: ${formatEURExact(o.giftWrapCents)}` : ''}\nTotal: ${formatEURExact(o.totalCents)}\nSends by ${day(o.shipBy)}.`).join('\n\n')}\n\nDelivery: ${where(d.orders[0])}\nYour order: https://www.upliftmakers.com/account#orders\n\nReady pieces can be returned within 14 days of delivery.`;
   return frame({
     subject: many ? `Your Uplift order: ${d.orders.length} makers are packing` : `${d.orders[0].makerName} is packing your ${what(d.orders[0])}`,
     preheader: many ? `${formatEURExact(total)} paid. Each maker sends their own parcel.` : `Order ${num(d.orders[0].number)} · ${formatEURExact(d.orders[0].totalCents)} paid.`,

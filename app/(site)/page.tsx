@@ -36,9 +36,8 @@ function stickerPair(item: FeedItem, p: Product) {
   return p.stickers?.maker ? { mk: p.stickers.maker, up: undefined } : { mk: undefined, up: p.stickers?.uplift };
 }
 
-/** Makers away from the screen render only their photo (no glass, no extra images): FIXES 1.1/1.2. */
-/** One piece per screen under the 100px top bar (FIXES 13.2; was one maker per screen). */
-const deskStep = () => window.innerHeight - 100;
+/** Each slide includes the space behind the glass header. Keep in sync with .dslide. */
+const deskStep = () => window.innerHeight;
 
 /** Desktop Discover v2 (FIXES P7, Matas 2026-11-25): one piece per maker. Left: the piece's photos (← →, dots).
     Right: one card with the maker, the piece, Add to bag, the story, more from the maker, next maker.
@@ -67,12 +66,17 @@ function DeskStage({ items, inBag }: { items: ForYouPiece[]; inBag: Set<string> 
   useEffect(() => {
     document.documentElement.classList.add('u-snap-y');
     const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || !desk.current?.contains(e.target as Node) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (e.ctrlKey || !e.deltaY || !desk.current?.contains(e.target as Node) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       e.preventDefault();
       const t = performance.now(); const quiet = t - lastWheel.current > 160; lastWheel.current = t;
       if (quiet) { tail.current = false; acc.current = 0; }
       // locked while the move runs (600ms) and for the rest of that gesture's trackpad momentum (no 160ms pause yet)
       if (t < lockUntil.current || tail.current) return;
+      // A discrete wheel tick can be just one line or page. Only pixel deltas need a threshold.
+      if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
+        step(e.deltaY > 0 ? 1 : -1);
+        return;
+      }
       acc.current += e.deltaY;
       if (Math.abs(acc.current) >= 24) step(acc.current > 0 ? 1 : -1);
     };
