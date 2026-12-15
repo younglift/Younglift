@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, getUnreadCount, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
 import { longDate, monthName, plural, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
@@ -24,10 +24,16 @@ export default function Account() {
   const { user } = useAuth();
   const router = useRouter();
   const [orders] = useData(getOrders);
+  const ordersToggle = useRef<HTMLButtonElement>(null);
   const [ordersOpen, setOrdersOpen] = useState(false);
   useEffect(() => {
     // Next commits the new URL after the first render during checkout navigation.
-    if (window.location.hash === '#orders') setOrdersOpen(true);
+    const openFromLink = () => {
+      if (window.location.hash === '#orders') setOrdersOpen(true);
+    };
+    openFromLink();
+    window.addEventListener('hashchange', openFromLink);
+    return () => window.removeEventListener('hashchange', openFromLink);
   }, []);
   const [unread] = useData(getUnreadCount);
   const [maker] = useData(getMyMaker);
@@ -59,7 +65,11 @@ export default function Account() {
           <span className={ac.stats}>
             <Link href="/following" className="gs"><b>{following?.length ?? 0}</b><span>following</span></Link>
             <Link href="/saved" className="gs"><b>{saved?.length ?? 0}</b><span>saved</span></Link>
-            <a href="#orders" className="gs" onClick={() => setOrdersOpen(true)}><b>{orders.length}</b><span>orders</span></a>
+            <button type="button" className="gs" onClick={() => {
+              setOrdersOpen(true);
+              ordersToggle.current?.focus();
+              ordersToggle.current?.scrollIntoView({ block: 'nearest' });
+            }}><b>{orders.length}</b><span>orders</span></button>
           </span>
         </div>
         <div className={`g u-card ${ac.love}`}>
@@ -110,7 +120,7 @@ export default function Account() {
         </div>
         <div className={ac.right}>
         <div className={ac.orders}>
-        <button id="orders" type="button" className={`gs row between ${ac.ordersToggle}`} aria-expanded={ordersOpen} onClick={() => setOrdersOpen(!ordersOpen)}>
+        <button ref={ordersToggle} id="orders" type="button" className={`gs row between ${ac.ordersToggle}`} aria-expanded={ordersOpen} onClick={() => setOrdersOpen(!ordersOpen)}>
           <span className="hand t-18">Your orders</span>
           <span className="row gap-8"><span className="m t-body">{orders.length}</span><Icon name={ordersOpen ? 'chevron-down' : 'chevron'} size={18} /></span>
         </button>

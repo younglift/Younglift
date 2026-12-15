@@ -30,7 +30,7 @@
   .head .me{width:88px;height:88px;font-size:34px}
   .head h1{font-size:22px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;width:100%}
-  .stats a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:var(--u-r-chip);font-size:12px}
+  .stats a,.stats button{display:flex;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:var(--u-r-chip);font-size:12px}
   .stats b{font-size:18px}
   .love{display:flex;flex-direction:column;gap:10px}
   .orders{display:flex;flex-direction:column;background:var(--u-glass);border:1px solid var(--u-glass-border);border-radius:var(--u-r-card);padding:0 22px}
