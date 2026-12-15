@@ -32,7 +32,7 @@ function Explore() {
         <nav aria-label="Categories" className={`g ${s.cats} ${s.catsDesk} flex`}>
           {(cats ?? []).map((c) => (
             <Link key={c.id} href={`/explore/${c.id}`}>
-              <Img small sizes="(max-width: 820px) 50vw, 240px" src={c.image ?? '/img/candle.jpg'} alt="" />
+              <Img small sizes="(max-width: 820px) 120px, 240px" src={c.image ?? '/img/candle.jpg'} alt="" />
               <span className={s.t}><span>{c.label}</span><span className="m">{c.count ? plural(c.count, 'piece') : 'Coming soon'}</span></span>
               <span className="m">›</span>
             </Link>
