@@ -121,7 +121,7 @@ export default function Account() {
         <div className={ac.right}>
         <div className={ac.orders}>
         <button ref={ordersToggle} id="orders" type="button" className={`gs row between ${ac.ordersToggle}`} aria-expanded={ordersOpen} onClick={() => setOrdersOpen(!ordersOpen)}>
-          <span className="hand t-18">Your orders</span>
+          <span>Your orders</span>
           <span className="row gap-8"><span className="m t-body">{orders.length}</span><Icon name={ordersOpen ? 'chevron-down' : 'chevron'} size={18} /></span>
         </button>
         {ordersOpen && orders.map((o) => {
