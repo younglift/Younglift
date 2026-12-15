@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { chatSuggestions } from '@/lib/chatSuggestions';
 import { getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine, sendMessage, uploadImage } from '@/lib/data';
 import { clock, formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
@@ -14,10 +15,6 @@ import s from '../messages.module.css';
 import Img from '@/components/u/Img';
 
 const PHOTO_ERROR = 'This photo could not be read. Try another image.';
-const QUICK: Record<string, string[]> = {
-  jewelry: ['When does it ship?', 'Gift wrap?', 'Other sizes?'],
-  ceramics: ['Do you ship to Riga?', 'Can I pick a glaze?', 'Gift wrap?'],
-};
 
 /** Private listing card inside the chat (only this buyer can see it). */
 function Listing({ id }: { id: string }) {
@@ -48,6 +45,7 @@ function Chat({ slug }: { slug: string }) {
   const [error, setError] = useState('');
   const historyRef = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const questions = useMemo(() => m && msgs ? chatSuggestions(m, msgs, piece?.category) : [], [m, msgs, piece?.category]);
   useEffect(() => {
     if (photo) return () => URL.revokeObjectURL(photo.preview);
   }, [photo]);
@@ -57,7 +55,9 @@ function Chat({ slug }: { slug: string }) {
   }, [msgs?.length]);
   if (m === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
   if (!m || !msgs) return <Loading />;
-  async function send(body: string, attachment: File | null) {
+  async function send(question?: string) {
+    const body = question ?? text;
+    const attachment = question ? null : photo?.file;
     if (!m || !msgs || sending || (!body.trim() && !attachment)) return;
     setSending(true);
     setError('');
@@ -68,8 +68,10 @@ function Chat({ slug }: { slug: string }) {
         return;
       }
       await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image);
-      setText('');
-      setPhoto(null);
+      if (!question) {
+        setText('');
+        setPhoto(null);
+      }
     } catch {
       setError('Message could not be sent. Try again.');
     } finally {
@@ -110,7 +112,13 @@ function Chat({ slug }: { slug: string }) {
               })}
             </div>
           </div>
-          <div className={s.quick}>{(QUICK[m.categories[0]] ?? ['When does it ship?', 'Gift wrap?', 'Do you take custom orders?']).map((q) => <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q, null)}>{q}</button>)}</div>
+          {questions.length > 0 && (
+            <div className={s.quick}>
+              {questions.map(q => (
+                <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q)}>{q}</button>
+              ))}
+            </div>
+          )}
           {photo && (
             <div className={s.attachment}>
               {error !== PHOTO_ERROR && (
@@ -121,7 +129,7 @@ function Chat({ slug }: { slug: string }) {
             </div>
           )}
           {error && <div role="alert" className={s.attachment}>{error}</div>}
-          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(text, photo?.file ?? null); }}>
+          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(); }}>
             <button type="button" className="ic" aria-label={photo ? 'Replace photo' : 'Add a photo'} disabled={sending} onClick={() => file.current?.click()}><Camera size={20} /></button>
             <input ref={file} type="file" accept="image/*" hidden disabled={sending} onChange={(e) => {
               const selected = e.currentTarget.files?.[0];
