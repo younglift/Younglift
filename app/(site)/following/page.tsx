@@ -9,6 +9,7 @@ import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
 import { StoryAvatar } from '@/components/u/Story';
+import { BackButton } from '@/components/u/Bits';
 import fo from './following.module.css';
 
 /** 06 Following: your makers (stories row), what's new from them, unfollow in one tap. */
@@ -31,7 +32,10 @@ export default function Following() {
     <>
       <Wash src={makers[0]?.portraitUrl ?? '/img/mara.jpg'} />
       <main className="u-page">
-        <div className="u-head"><span><h1 className="hand">Following</h1><span className="m sub">{plural(followed.length, 'maker')}{recent.size ? <span className="desk-only"> · {plural(recent.size, 'new post')}</span> : null}</span></span></div>
+        <div className="u-head">
+          <BackButton href="/account" />
+          <span><h1 className="hand">Following</h1><span className="m sub">{plural(followed.length, 'maker')}{recent.size ? <span className="desk-only"> · {plural(recent.size, 'new post')}</span> : null}</span></span>
+        </div>
         {makers.length ? (
           <div className={`snap-x bleed gap-12 ${fo.stories}`}>
             <button className={fo.story} type="button" onClick={() => setOnly(null)} aria-pressed={!only}>
