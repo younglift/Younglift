@@ -12,7 +12,7 @@ export default function RequireAuth({ kind, title, from, children }: { kind: Int
   const router = useRouter();
   useEffect(() => {
     if (!ready || user) return;
-    const next = location.pathname + location.search;
+    const next = location.pathname + location.search + location.hash;
     stashIntent({ kind, title }, next);
     router.replace(joinHref({ kind, title }, next, from));
   }, [ready, user, kind, title, from, router]);
