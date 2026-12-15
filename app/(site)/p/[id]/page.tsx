@@ -73,7 +73,7 @@ export default function ProductPage() {
               {more?.length ? (
                 <>
                   <span className="lbl">More from {m.name}</span>
-                  <div className={s.more}>{more.map((x) => <Link key={x.id} href={`/p/${x.id}`}><Img small src={x.images[0]} alt="" /><span>{x.title}</span><span className="m">{formatEUR(x.priceCents)}</span></Link>)}</div>
+                  <div className={s.more}>{more.map((x) => <Link key={x.id} href={`/p/${x.id}`}><Img small sizes="(max-width: 820px) 50vw, 240px" src={x.images[0]} alt="" /><span>{x.title}</span><span className="m">{formatEUR(x.priceCents)}</span></Link>)}</div>
                 </>
               ) : null}
             </>
