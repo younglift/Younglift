@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, getUnreadCount, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
+import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
 import { longDate, monthName, plural, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { Stars } from '@/components/u/Bits';
@@ -35,7 +35,6 @@ export default function Account() {
     window.addEventListener('hashchange', openFromLink);
     return () => window.removeEventListener('hashchange', openFromLink);
   }, []);
-  const [unread] = useData(getUnreadCount);
   const [maker] = useData(getMyMaker);
   const [following] = useData(getFollowing);
   const [saved] = useData(getSaved);
@@ -82,8 +81,6 @@ export default function Account() {
           <hr className={`hr ${ac.phoneRow}`} />
           <Link className={`${ac.navRow} ${ac.phoneRow}`} href="/saved"><span>Saved</span><span className="m t-small">{plural(saved?.length ?? 0, 'piece')} ›</span></Link>
           <hr className={`hr ${ac.phoneRow}`} />
-          <Link className={ac.navRow} href="/messages"><span>Messages</span><span className="m t-small">{unread ? `${unread} new ` : ''}›</span></Link>
-          <hr className="hr" />
           <Link className={ac.navRow} href="/welcome/taste"><span>Your taste</span><span className="m t-small">{me.taste.categories.map((c) => CATEGORY_LABEL[c]).join(' · ') || 'Not set'} ›</span></Link>
           <hr className="hr" />
           {row('addr', 'Addresses & payment', '')}
