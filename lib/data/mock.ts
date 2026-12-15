@@ -10,7 +10,7 @@ import {
   DEMO_ME, ago, ahead, seedApplications, seedMakers, seedMessages, seedOrders, seedPosts, seedProducts,
   seedRequests, seedReviews, seedStats,
 } from './mock-data';
-import { type Personal, emptyPersonal, emptyPrefs, normPersonal } from './personal';
+import { type Personal, emptyPersonal, emptyPrefs, normPersonal, profileThumbnail } from './personal';
 
 export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
@@ -25,7 +25,7 @@ function fresh() {
   const products = seedProducts();
   const byId = new Map(products.map((p) => [p.id, p]));
   return {
-    me: { ...DEMO_ME, ...(LIVE ? { address: emptyPrefs().address } : {}), taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
+    me: { ...DEMO_ME, profilePhoto: '', ...(LIVE ? { address: emptyPrefs().address } : {}), taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
     makers: seedMakers(),
     products,
     follows: (LIVE ? [] : ['inez', 'mara', 'ula']) as string[],
@@ -87,12 +87,12 @@ async function ready() { load(); if (gate) await gate; }
 function readPersonal(): Personal {
   return normPersonal({
     taste: state.me.taste,
-    prefs: { onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen, address: state.me.address, notify: state.me.notify, watchedStories: state.watchedStories ?? [], hiddenMakers: state.hiddenMakers },
+    prefs: { profilePhoto: state.me.profilePhoto, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen, address: state.me.address, notify: state.me.notify, watchedStories: state.watchedStories ?? [], hiddenMakers: state.hiddenMakers },
     follows: state.follows, saves: state.saves, boards: state.boards, bag: state.bag,
   });
 }
 function writePersonal(p: Personal) {
-  state.me = { ...state.me, taste: clone(p.taste), onboarded: p.prefs.onboarded, hintsSeen: p.prefs.hintsSeen, address: clone(p.prefs.address), notify: clone(p.prefs.notify) };
+  state.me = { ...state.me, profilePhoto: p.prefs.profilePhoto, taste: clone(p.taste), onboarded: p.prefs.onboarded, hintsSeen: p.prefs.hintsSeen, address: clone(p.prefs.address), notify: clone(p.prefs.notify) };
   state.watchedStories = [...p.prefs.watchedStories]; state.hiddenMakers = [...p.prefs.hiddenMakers];
   state.follows = [...p.follows]; state.saves = [...p.saves]; state.boards = clone(p.boards); state.bag = clone(p.bag);
   // holds follow the bag: drop holds for pieces no longer in it, hold pieces that arrived from another device
@@ -221,6 +221,26 @@ const buyable = (p: Product) => p.status === 'live' && makerOf(p.makerId)?.statu
 // ---------- buyer: browse ----------
 
 export async function getMe() { await ready(); return clone(state.me); }
+export async function getProfilePhoto(id: string) {
+  await ready();
+  if (LIVE) return account?.id === id ? state.me.profilePhoto : '';
+  try { return profileThumbnail(localStorage.getItem('uplift-avatar-' + id)); } catch { return ''; }
+}
+export async function saveProfilePhoto(id: string, photo: string) {
+  await ready();
+  if (!id || (photo && !profileThumbnail(photo))) throw new Error('Invalid profile photo');
+  if (!LIVE) {
+    if (photo) localStorage.setItem('uplift-avatar-' + id, photo);
+    else localStorage.removeItem('uplift-avatar-' + id);
+    listeners.forEach(fn => fn());
+    return;
+  }
+  if (account?.id !== id) throw new Error('Account changed');
+  const prefs = { ...readPersonal().prefs, profilePhoto: photo };
+  if (photo && new Blob([JSON.stringify(prefs)]).size > 18000) throw new Error('Profile size limit');
+  state.me.profilePhoto = photo;
+  save();
+}
 export async function saveTaste(t: Taste) { await ready(); state.me.taste = clone(t); state.me.onboarded = true; save(); }
 export async function saveAddress(a: typeof DEMO_ME.address) { await ready(); state.me.address = clone(a); save(); }
 export async function saveNotify(n: typeof DEMO_ME.notify) { await ready(); state.me.notify = clone(n); save(); }

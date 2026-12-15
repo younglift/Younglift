@@ -9,6 +9,7 @@ import { toast } from '@/components/u/Toast';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
+import ProfilePhoto from './ProfilePhoto';
 import ac from './account.module.css';
 import Icon from '@/components/u/Icon';
 import { demoMode, signOut, useAuth } from '@/lib/auth';
@@ -54,7 +55,7 @@ export default function Account() {
       <Wash src={orders[0]?.lines[0].product.images[0] ?? '/img/bracelet.jpg'} />
       <main className={`u-page ${ac.page}`}>
         <div className={ac.left}>
-        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{name.slice(0, 1)}</span></span><span><h1 className="hand">{name}</h1><span className="m sub">{me.city ? `${me.city} · ` : ''}with us since {since}</span></span>
+        <div className={`u-head ${ac.head}`}>{user && <ProfilePhoto key={user.id} id={user.id} initial={name.slice(0, 1)} />}<span><h1 className="hand">{name}</h1><span className="m sub">{me.city ? `${me.city} · ` : ''}with us since {since}</span></span>
           <span className={ac.stats}>
             <Link href="/following" className="gs"><b>{following?.length ?? 0}</b><span>following</span></Link>
             <Link href="/saved" className="gs"><b>{saved?.length ?? 0}</b><span>saved</span></Link>
