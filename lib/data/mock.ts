@@ -583,22 +583,43 @@ export function replyLine(m: Pick<Maker, 'name' | 'replyHours'>) {
   if (m.replyHours == null || m.replyHours > 72) return undefined;
   return m.replyHours <= 24 ? `${m.name} usually replies within a day` : `${m.name} usually replies within a few days`;
 }
+function latestMessages() {
+  const latest = new Map<string, ChatMessage>();
+  for (const msg of state.messages) {
+    if ((msg.buyer ?? MY_CART) === MY_CART) latest.set(msg.makerId, msg);
+  }
+  return latest;
+}
+function unread(msg: ChatMessage) {
+  return !msg.fromMe && !state.readThreads.includes(`${msg.makerId}:${msg.id}`);
+}
 export async function getThreads() {
   await ready();
+  const latest = latestMessages();
   const out: { maker: Maker; last: ChatMessage; unread: boolean }[] = [];
   for (const m of state.makers) {
-    const msgs = state.messages.filter((x) => x.makerId === m.id && (x.buyer ?? MY_CART) === MY_CART);
-    if (!msgs.length) continue;
-    const last = msgs[msgs.length - 1];
-    out.push({ maker: viewMaker(m), last, unread: !last.fromMe && !state.readThreads.includes(`${m.id}:${last.id}`) });
+    const last = latest.get(m.id);
+    if (last) out.push({ maker: clone(viewMaker(m)), last: { ...last }, unread: unread(last) });
   }
-  return clone(out.sort((a, b) => b.last.at.localeCompare(a.last.at)));
+  return out.sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
-export async function getUnreadCount() { return (await getThreads()).filter((t) => t.unread).length; }
-export async function getMessages(makerId: string) { await ready(); return clone(state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART)); }
+export async function getUnreadCount() {
+  await ready();
+  const latest = latestMessages();
+  return state.makers.filter(m => {
+    const last = latest.get(m.id);
+    return last && unread(last);
+  }).length;
+}
+// Message fields are primitives. Copy the records without serialising every attachment again.
+function conversation(makerId: string | null, buyer: string) {
+  return state.messages.filter(x => x.makerId === makerId && (x.buyer ?? MY_CART) === buyer).map(x => ({ ...x }));
+}
+export async function getMessages(makerId: string) { await ready(); return conversation(makerId, MY_CART); }
 export async function markThreadRead(makerId: string) {
-  await ready(); const msgs = state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART); const last = msgs[msgs.length - 1];
-  if (last && !last.fromMe && !state.readThreads.includes(`${makerId}:${last.id}`)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
+  await ready();
+  const last = latestMessages().get(makerId);
+  if (last && unread(last)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
 }
 export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string): Promise<ChatMessage | null> {
   await ready(); if (!text.trim() && !imageUrl) return null;
@@ -737,14 +758,14 @@ export async function getStudioRequests() { await ready(); return clone(state.re
 export async function getStudioThreads() {
   await ready(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
   const keys = Array.from(new Set(msgs.map((x) => x.buyer ?? MY_CART)));
-  return clone(keys.map((k) => {
+  return keys.map((k) => {
     const mine = msgs.filter((x) => (x.buyer ?? MY_CART) === k);
     const last = mine[mine.length - 1];
-    return { buyer: k, name: k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer', last, count: mine.length, waiting: last.fromMe };
-  }).sort((a, b) => b.last.at.localeCompare(a.last.at)));
+    return { buyer: k, name: k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer', last: { ...last }, count: mine.length, waiting: last.fromMe };
+  }).sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
 export async function getStudioMessages(buyer: string) {
-  await ready(); return clone(state.messages.filter((x) => x.makerId === state.myMakerId && (x.buyer ?? MY_CART) === buyer));
+  await ready(); return conversation(state.myMakerId, buyer);
 }
 /** Maker answers a buyer (studio side of the same thread). */
 export async function replyAsMaker(text: string, buyer: string = MY_CART) {

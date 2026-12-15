@@ -32,13 +32,17 @@ function Listing({ id }: { id: string }) {
 
 function Chat({ slug }: { slug: string }) {
   const pieceId = useSearchParams().get('piece');
-  const [m] = useData(() => getMaker(slug), [slug]);
-  const [msgs] = useData(async () => { const x = await getMaker(slug); return x ? getMessages(x.id) : []; }, [slug]);
-  const [piece] = useData(async () => {
-    const x = await getMaker(slug); if (!x) return null;
-    const id = pieceId ?? (await getMessages(x.id)).find((y) => y.productId)?.productId;
-    return id ? (await getProduct(id))?.product ?? null : null;
+  const [thread] = useData(async () => {
+    const maker = await getMaker(slug);
+    if (!maker) return null;
+    const messages = await getMessages(maker.id);
+    const id = pieceId ?? messages.find(y => y.productId)?.productId;
+    const piece = id ? (await getProduct(id))?.product : undefined;
+    return { maker, messages, piece };
   }, [slug, pieceId]);
+  const m = thread?.maker;
+  const msgs = thread?.messages;
+  const piece = thread?.piece;
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -49,11 +53,12 @@ function Chat({ slug }: { slug: string }) {
   useEffect(() => {
     if (photo) return () => URL.revokeObjectURL(photo.preview);
   }, [photo]);
-  useEffect(() => { if (m) markThreadRead(m.id); }, [m, msgs]);
+  const latestId = msgs?.at(-1)?.id;
+  useEffect(() => { if (m?.id) markThreadRead(m.id); }, [m?.id, latestId]);
   useEffect(() => {
     if (historyRef.current) historyRef.current.scrollTop = 0;
   }, [msgs?.length]);
-  if (m === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
+  if (thread === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
   if (!m || !msgs) return <Loading />;
   async function send(question?: string) {
     const body = question ?? text;
