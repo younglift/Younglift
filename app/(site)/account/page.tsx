@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, getUnreadCount, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
 import { longDate, monthName, plural, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
@@ -23,7 +23,11 @@ export default function Account() {
   const { user } = useAuth();
   const router = useRouter();
   const [orders] = useData(getOrders);
-  const [ordersOpen, setOrdersOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#orders');
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  useEffect(() => {
+    // Next commits the new URL after the first render during checkout navigation.
+    if (window.location.hash === '#orders') setOrdersOpen(true);
+  }, []);
   const [unread] = useData(getUnreadCount);
   const [maker] = useData(getMyMaker);
   const [following] = useData(getFollowing);
