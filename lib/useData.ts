@@ -6,9 +6,18 @@ import { subscribe } from '@/lib/data';
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefined, () => void] {
   const [value, setValue] = useState<T>();
   const ref = useRef(load); ref.current = load;
-  const run = useCallback(() => { let live = true; ref.current().then((v) => { if (live) setValue(v); }); return () => { live = false; }; }, []);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { const stop = run(); const un = subscribe(() => { ref.current().then(setValue); }); return () => { stop(); un(); }; }, deps);
+  // A slow initial read or a previous filter must never overwrite a newer response.
+  const revision = useRef(0);
+  const run = useCallback(() => {
+    const current = ++revision.current;
+    ref.current().then(v => { if (revision.current === current) setValue(v); });
+  }, []);
+  useEffect(() => {
+    run();
+    const unsubscribe = subscribe(run);
+    return () => { revision.current++; unsubscribe(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
   return [value, run];
 }
 

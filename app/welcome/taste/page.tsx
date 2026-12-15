@@ -1,7 +1,6 @@
 'use client';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Category } from '@/lib/types';
 import { getMe, markOnboarded, saveTaste } from '@/lib/data';
 import Wash from '@/components/u/Wash';
@@ -22,9 +21,23 @@ const OPTIONS: { id: Category; label: string; img: string }[] = [
 export default function Taste() {
   const router = useRouter();
   const [picked, setPicked] = useState<Category[]>([]);
-  useEffect(() => { getMe().then((m) => setPicked(m.taste.categories)); }, []);
-  const toggle = (c: Category) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
-  const done = async () => { await saveTaste({ categories: picked, styles: [], materials: [] }); router.push('/'); };
+  const edited = useRef(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    getMe().then(m => { if (!edited.current) setPicked(m.taste.categories); });
+    router.prefetch('/');
+  }, [router]);
+  const toggle = (c: Category) => {
+    edited.current = true;
+    setPicked(p => p.includes(c) ? p.filter(x => x !== c) : [...p, c]);
+  };
+  const done = async (skip: boolean) => {
+    if (saving) return;
+    setSaving(true);
+    if (skip) await markOnboarded();
+    else await saveTaste({ categories: picked, styles: [], materials: [] });
+    router.push('/');
+  };
   return (
     <>
       <Wash src={OPTIONS.find((o) => picked.includes(o.id))?.img ?? '/img/earrings.jpg'} />
@@ -35,8 +48,8 @@ export default function Taste() {
           {OPTIONS.map((o) => {
             const on = picked.includes(o.id);
             return (
-              <button key={o.id} type="button" className={s.tile} aria-pressed={on} onClick={() => toggle(o.id)}>
-                <Img src={o.img} alt="" className="u-cover" eager />
+              <button key={o.id} type="button" className={s.tile} aria-pressed={on} disabled={saving} onClick={() => toggle(o.id)}>
+                <Img src={o.img} alt="" className="u-cover" small sizes="(min-width: 820px) 185px, (min-width: 560px) 258px, 46vw" eager />
                 <span className={s.nm}>{o.label}</span>
                 {on ? <span className={`chk on ${s.chk}`}>✓</span> : null}
               </button>
@@ -44,8 +57,8 @@ export default function Taste() {
           })}
         </div>
         <div className={s.foot}>
-          <Link href="/" className={s.skip} onClick={() => { markOnboarded(); }}>Skip</Link>
-          <button type="button" className="cta" onClick={done} disabled={!picked.length}>{picked.length ? `Show me makers · ${picked.length}` : 'Pick at least one'}</button>
+          <button type="button" className={s.skip} onClick={() => done(true)} disabled={saving}>Skip</button>
+          <button type="button" className="cta" onClick={() => done(false)} disabled={saving || !picked.length}>{saving ? 'Opening…' : picked.length ? `Show me makers · ${picked.length}` : 'Pick at least one'}</button>
         </div>
       </main>
     </>

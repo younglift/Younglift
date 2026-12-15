@@ -60,18 +60,23 @@ function DeskStage({ items, inBag }: { items: ForYouPiece[]; inBag: Set<string> 
   const step = useCallback((dir: 1 | -1) => {
     const from = performance.now() < lockUntil.current ? target.current : Math.round(window.scrollY / deskStep());
     const i = Math.max(0, Math.min(items.length, from + dir));
-    target.current = i; lockUntil.current = performance.now() + 600; acc.current = 0; tail.current = true;
+    acc.current = 0;
+    if (i === from) return; // A wheel tick against an end must not lock the opposite direction.
+    target.current = i; lockUntil.current = performance.now() + 600; tail.current = true;
     scrollTo(i, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, [items.length, scrollTo]);
   useEffect(() => {
     document.documentElement.classList.add('u-snap-y');
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || !e.deltaY || !desk.current?.contains(e.target as Node) || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      // On short screens the details card has its own overflow. Let it reach the edge first.
+      const card = (e.target as Element).closest<HTMLElement>('[data-product-details]');
+      if (card && (e.deltaY < 0 ? card.scrollTop > 0 : card.scrollTop + card.clientHeight < card.scrollHeight - 1)) return;
       e.preventDefault();
       const t = performance.now(); const quiet = t - lastWheel.current > 160; lastWheel.current = t;
       if (quiet) { tail.current = false; acc.current = 0; }
       // locked while the move runs (600ms) and for the rest of that gesture's trackpad momentum (no 160ms pause yet)
-      if (t < lockUntil.current || tail.current) return;
+      if (t < lockUntil.current || (tail.current && e.deltaMode === WheelEvent.DOM_DELTA_PIXEL)) return;
       // A discrete wheel tick can be just one line or page. Only pixel deltas need a threshold.
       if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
         step(e.deltaY > 0 ? 1 : -1);
@@ -137,7 +142,7 @@ function DeskStage({ items, inBag }: { items: ForYouPiece[]; inBag: Set<string> 
             <DeskSlide item={it} next={items[i + 1]} active={i === cur} inBag={inBag}
               sel={selOf(it)} setSel={(n) => { setSels((x) => ({ ...x, [it.pieceId]: n })); setPics((x) => ({ ...x, [it.pieceId]: 0 })); }}
               pic={pics[it.pieceId] ?? 0} setPic={(n) => setPics((x) => ({ ...x, [it.pieceId]: n }))}
-              onNext={() => { lockUntil.current = performance.now() + 600; scrollTo(i + 1); }} />
+              onNext={() => { target.current = i + 1; lockUntil.current = performance.now() + 600; scrollTo(i + 1); }} />
           </section>
         ))}
         <section className={`${s.dslide} ${s.end}`}>
@@ -195,7 +200,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
         ) : null}
       </div>
       {/* the card */}
-      <div className={`g ${s.dside}`}>
+      <div className={`g ${s.dside}`} data-product-details>
         <div className={s.dwho}>
           <StoryAvatar m={m} size={60} onNoVideo={() => router.push(`/m/${m.slug}`)} />
           <Link href={`/m/${m.slug}`} className={s.dwhoLink} aria-label={shopName(m)}>
