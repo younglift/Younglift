@@ -350,6 +350,20 @@ Matas: "the screen should move smoothly, all scrolling should work". Performance
 - [ ] **15.4 Matas: test on the iPhone.** Swipe fast through 10 pieces, into a shop and back, scroll the shop. Write here anything that still sticks or jumps.
 - [ ] **15.5 Bag icon (waiting for Matas).** Options A (now) / B tote / C boutique paper bag / D market basket: `docs/design/screens/png/bag-icon-options.png`. When picked: replace `Bag` in `components/u/Icons.tsx` (filled version for the bag page), nothing else changes.
 
+## P16. Buyer's first visit: a short taste funnel (proposal, waiting for Matas + Justinas)
+
+Matas (2026-12-15): the home should feel more relevant; like real apps, a new buyer picks what they like, their age and so on, so the feed fits from the first swipe. **This changes a locked flow (taste setup), so both founders must say OK before anything is built.** Screens: `docs/design/screens/png/funnel/` (00-all + 01–06).
+
+Proposal (one question per screen, progress bar, Skip on every screen, ~40 seconds):
+1. What do you love? — categories (today's screen, now step 1 of 5).
+2. Which feels like you? — 6 style photos (Clean & minimal, Earthy & natural, Bright & playful, Cosy & soft, Classic & crafted, Bold statement) → fills `Taste.styles`, empty today.
+3. Who's it for? — Me / A gift / Both; with a gift: occasion and who for → gift-ready pieces first.
+4. A little about you — age range (with "Rather not say"), price per piece, country (nearby makers ship cheaper). "Only used to pick your feed."
+5. Makers you might love — 4 makers matched to the answers, with the reason in butter ("Earthy & natural · gift-ready"); Follow boosts them.
+6. Your feed is ready — 3 matching pieces, the answers as chips, "47 pieces from 12 makers match", Show my feed.
+
+To build after OK: extend `Taste` (styles, forWhom, occasion, ageRange, priceBand, country), `getFeed` ranks by them, answers editable in Profile; age is personal data, so it stays optional and is named in the privacy policy.
+
 ---
 
 ## Why it ended up like this (so it doesn't happen again)
