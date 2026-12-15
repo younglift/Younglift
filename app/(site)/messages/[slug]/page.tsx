@@ -7,7 +7,9 @@ import { getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine,
 import { clock, formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { BackButton } from '@/components/u/Bits';
-import { Camera, Close, Send } from '@/components/u/Icons';
+import ChatDocument from '@/components/u/ChatDocument';
+import { CHAT_ACCEPT, fileProblem, readDocument } from '@/lib/chatFiles';
+import { Plus, Close, Send } from '@/components/u/Icons';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Inbox from '../Inbox';
@@ -44,15 +46,16 @@ function Chat({ slug }: { slug: string }) {
   const msgs = thread?.messages;
   const piece = thread?.piece;
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
+  const [draft, setDraft] = useState<{ file: File; preview?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const historyRef = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const questions = useMemo(() => m && msgs ? chatSuggestions(m, msgs, piece?.category) : [], [m, msgs, piece?.category]);
   useEffect(() => {
-    if (photo) return () => URL.revokeObjectURL(photo.preview);
-  }, [photo]);
+    const preview = draft?.preview;
+    if (preview) return () => URL.revokeObjectURL(preview);
+  }, [draft]);
   const latestId = msgs?.at(-1)?.id;
   useEffect(() => { if (m?.id) markThreadRead(m.id); }, [m?.id, latestId]);
   useEffect(() => {
@@ -62,23 +65,30 @@ function Chat({ slug }: { slug: string }) {
   if (!m || !msgs) return <Loading />;
   async function send(question?: string) {
     const body = question ?? text;
-    const attachment = question ? null : photo?.file;
+    const attachment = question ? null : draft?.file;
     if (!m || !msgs || sending || (!body.trim() && !attachment)) return;
     setSending(true);
     setError('');
     try {
-      const image = attachment ? await uploadImage(attachment) : undefined;
-      if (attachment && (!image || image.startsWith('blob:'))) {
+      let document;
+      if (attachment && !draft?.preview) {
+        try { document = { fileName: attachment.name, fileUrl: await readDocument(attachment) }; }
+        catch { setError('Could not read this file. Try another PDF or text file.'); return; }
+      }
+      const image = attachment && draft?.preview ? await uploadImage(attachment) : undefined;
+      if (attachment && !document && (!image || image.startsWith('blob:'))) {
         setError(PHOTO_ERROR);
         return;
       }
-      await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image);
+      await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image, document);
       if (!question) {
         setText('');
-        setPhoto(null);
+        setDraft(null);
       }
-    } catch {
-      setError('Message could not be sent. Try again.');
+    } catch (err) {
+      setError(err instanceof DOMException && err.name === 'QuotaExceededError'
+        ? 'Browser storage is full. Free up space or choose a smaller file.'
+        : 'Message could not be sent. Try again.');
     } finally {
       setSending(false);
     }
@@ -111,7 +121,7 @@ function Chat({ slug }: { slug: string }) {
                 return (
                   <div key={x.id} style={{ display: 'contents' }}>
                     {show ? <span className={`m ${s.day}`}>{today ? 'Today' : day}</span> : null}
-                    <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt="Photo you sent" /> : null}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
+                    <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt="Photo you sent" /> : null}{x.fileUrl && <ChatDocument message={x} />}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
                   </div>
                 );
               })}
@@ -120,32 +130,33 @@ function Chat({ slug }: { slug: string }) {
           {questions.length > 0 && (
             <div className={s.quick}>
               {questions.map(q => (
-                <button key={q} type="button" className="gs" disabled={sending || !!photo} onClick={() => send(q)}>{q}</button>
+                <button key={q} type="button" className="gs" disabled={sending || !!draft} onClick={() => send(q)}>{q}</button>
               ))}
             </div>
           )}
-          {photo && (
+          {draft && (
             <div className={s.attachment}>
-              {error !== PHOTO_ERROR && (
-                <Img key={photo.preview} className={s.preview} src={photo.preview} alt="Photo preview" onError={() => setError(PHOTO_ERROR)} />
+              {draft.preview && error !== PHOTO_ERROR && (
+                <Img key={draft.preview} className={s.preview} src={draft.preview} alt="Photo preview" onError={() => setError(PHOTO_ERROR)} />
               )}
-              <span className={s.last} title={photo.file.name}>{photo.file.name}</span>
-              <button type="button" className="ic" aria-label="Remove photo" disabled={sending} onClick={() => { setPhoto(null); setError(''); }}><Close size={18} /></button>
+              <span className={s.last} title={draft.file.name}>{draft.file.name}</span>
+              <button type="button" className="ic" aria-label={draft.preview ? 'Remove photo' : 'Remove file'} disabled={sending} onClick={() => { setDraft(null); setError(''); }}><Close size={18} /></button>
             </div>
           )}
           {error && <div role="alert" className={s.attachment}>{error}</div>}
           <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <button type="button" className="ic" aria-label={photo ? 'Replace photo' : 'Add a photo'} disabled={sending} onClick={() => file.current?.click()}><Camera size={20} /></button>
-            <input ref={file} type="file" accept="image/*" hidden disabled={sending} onChange={(e) => {
+            <button type="button" className="ic" aria-label={draft ? 'Replace attachment' : 'Add a photo or file'} title="Photo, PDF or text file" disabled={sending} onClick={() => file.current?.click()}><Plus size={20} /></button>
+            <input ref={file} type="file" accept={CHAT_ACCEPT} hidden disabled={sending} onChange={(e) => {
               const selected = e.currentTarget.files?.[0];
               if (selected) {
-                setPhoto({ file: selected, preview: URL.createObjectURL(selected) });
-                setError('');
+                const problem = fileProblem(selected);
+                if (!problem) setDraft({ file: selected, preview: selected.type.startsWith('image/') ? URL.createObjectURL(selected) : undefined });
+                setError(problem);
               }
               e.currentTarget.value = '';
             }} />
             <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} value={text} disabled={sending} onChange={(e) => setText(e.target.value)} />
-            <button type="submit" aria-label="Send" className={`cta ${s.send}`} disabled={sending || (!text.trim() && !photo)}><Send /></button>
+            <button type="submit" aria-label="Send" className={`cta ${s.send}`} disabled={sending || (!text.trim() && !draft)}><Send /></button>
           </form>
         </div>
       </div>

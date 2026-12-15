@@ -12,6 +12,7 @@ import { toast } from '@/components/u/Toast';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import s from '../studio.module.css';
+import ChatDocument from '@/components/u/ChatDocument';
 import Img from '@/components/u/Img';
 
 const euros = (v: string) => Math.round(parseFloat(v.replace(',', '.').replace(/[^0-9.]/g, '')) * 100) || 0;
@@ -42,7 +43,7 @@ export default function StudioMessages() {
               {threads.map((t) => (
                 <button className={s.threadBtn} key={t.buyer} type="button" onClick={() => setOpen(t.buyer)}>
                   <span className={`gs ${s.initial}`}><span className="hand">{t.name.slice(0, 1)}</span></span>
-                  <span className={s.grow}><span>{t.name}</span><span className={`m ${'ellipsis'}`}>{t.last.fromMe ? '' : 'You: '}{t.last.text || 'Photo'}</span></span>
+                  <span className={s.grow}><span>{t.name}</span><span className={`m ${'ellipsis'}`}>{t.last.fromMe ? '' : 'You: '}{t.last.text || t.last.fileName || 'Photo'}</span></span>
                   <span className="m t-meta">{ago(t.last.at)}</span>{t.waiting ? <span className={s.pip} aria-label="Waiting for your reply" /> : null}
                 </button>
               ))}
@@ -76,7 +77,7 @@ function Thread({ buyer, name, onBack }: { buyer: string; name: string; onBack: 
       <div className="row"><button type="button" className="ic" aria-label="Back to chats" onClick={onBack}>‹</button><span className="hand t-18">{name}</span></div>
       {msgs.map((x) => (
         <div className={s.bub + ' ' + (x.fromMe ? s.bubThem : s.bubMe)} key={x.id}>
-          {x.imageUrl ? <Img className={s.bubImg} src={x.imageUrl} alt="" /> : null}{x.text}
+          {x.imageUrl ? <Img className={s.bubImg} src={x.imageUrl} alt="" /> : null}<ChatDocument message={x} />{x.text}
           <span className={s.bubTime}>{shortDate(x.at)} {clock(x.at)}</span>
         </div>
       ))}

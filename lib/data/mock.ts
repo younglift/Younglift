@@ -99,7 +99,7 @@ function writePersonal(p: Personal) {
   state.holds = state.holds.filter((h) => h.cartId !== MY_CART || state.bag.some((l) => l.productId === h.pieceId));
   Array.from(new Set(state.bag.map((l) => l.productId))).forEach((id) => { if (!myHold(id)) holdMine(id); });
 }
-function persist() {
+function persist(required = false) {
   if (typeof window === 'undefined') return;
   try {
     let out: State = state;
@@ -109,10 +109,10 @@ function persist() {
       out = { ...keep, follows: p.follows, saves: p.saves, boards: p.boards, bag: p.bag, watchedStories: p.prefs.watchedStories, hiddenMakers: p.prefs.hiddenMakers, holds: state.holds.filter((h) => h.cartId !== MY_CART) };
     }
     window.localStorage.setItem(KEY, JSON.stringify(out));
-  } catch { /* full or blocked */ }
+  } catch (error) { if (required) throw error; }
 }
-function save() {
-  persist();
+function save(required = false) {
+  persist(required);
   listeners.forEach((fn) => fn());
   changeHook?.();
 }
@@ -621,10 +621,14 @@ export async function markThreadRead(makerId: string) {
   const last = latestMessages().get(makerId);
   if (last && unread(last)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
 }
-export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string): Promise<ChatMessage | null> {
-  await ready(); if (!text.trim() && !imageUrl) return null;
-  const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl };
-  state.messages.push(msg); save(); return clone(msg);
+export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }): Promise<ChatMessage | null> {
+  await ready(); if (!text.trim() && !imageUrl && !document) return null;
+  const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl, ...document };
+  state.messages.push(msg);
+  // A full demo store must leave the attachment in the composer, not silently lose it on reload.
+  try { save(!!(document || imageUrl)); }
+  catch (error) { state.messages.pop(); throw error; }
+  return { ...msg };
 }
 export const BUDGET_LABEL: Record<BudgetBand, string> = { under_100: 'Under 100€', '100_200': '100–200€', '200_400': '200–400€', not_sure: 'Not sure' };
 export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' | 'createdAt' | 'buyerName'>): Promise<CustomRequest> {
