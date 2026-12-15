@@ -1,9 +1,9 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { useAuth } from '@/lib/auth';
+import { demoMode, onAuth, useAuth } from '@/lib/auth';
 import { takeIntent } from '@/lib/auth/gate';
-import { addToBag, getMakers, getProduct, toggleFollow, toggleSave } from '@/lib/data';
+import { _setChatOwner, addToBag, getMakers, getProduct, toggleFollow, toggleSave } from '@/lib/data';
 import { onSyncProblem } from '@/lib/data/sync';   // also starts the account sync (phase 1)
 import { toast } from './Toast';
 
@@ -17,6 +17,10 @@ export default function AuthReturn() {
   const path = usePathname();
   const router = useRouter();
   const busy = useRef(false);
+  // Supabase accounts switch in data/sync. Demo accounts have no sync service.
+  useEffect(() => {
+    if (demoMode) return onAuth(s => { if (s.ready) _setChatOwner(s.user?.id ?? null); });
+  }, []);
   useEffect(() => onSyncProblem((failing) => { if (failing) toast('Can’t reach your account right now. Your changes are kept here and will be saved.'); }), []);
   useEffect(() => {
     if (!ready || !user || busy.current || path?.startsWith('/join')) return;

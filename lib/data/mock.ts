@@ -99,6 +99,36 @@ function writePersonal(p: Personal) {
   state.holds = state.holds.filter((h) => h.cartId !== MY_CART || state.bag.some((l) => l.productId === h.pieceId));
   Array.from(new Set(state.bag.map((l) => l.productId))).forEach((id) => { if (!myHold(id)) holdMine(id); });
 }
+// Chats are still browser-only. Keep new signed-in history out of the shared
+// catalogue. Old unowned demo messages cannot be attributed to an account.
+type History = Pick<State, 'messages' | 'readThreads'>;
+let sharedHistory: History | undefined;
+let chatOwner: string | null = null;
+const chatKey = (id: string) => 'uplift-chat-v1-' + id;
+let savedChatSize = '';
+const chatSize = () => state.messages.length + ':' + state.readThreads.length;
+
+export const getChatOwner = () => chatOwner;
+export function _setChatOwner(id: string | null) {
+  if (id === chatOwner) return;
+  load();
+  if (!chatOwner) sharedHistory = { messages: state.messages, readThreads: state.readThreads };
+  chatOwner = id;
+  let history = id ? undefined : sharedHistory;
+  if (id) {
+    try {
+      const raw = window.localStorage.getItem(chatKey(id));
+      const data = raw && JSON.parse(raw);
+      if (Array.isArray(data?.messages) && Array.isArray(data?.readThreads)) history = data;
+    } catch { /* unreadable history, show seed messages only */ }
+  }
+  state.messages = history?.messages ?? seedMessages();
+  state.readThreads = history?.readThreads ?? [];
+  savedChatSize = chatSize();
+  if (!id) sharedHistory = undefined;
+  listeners.forEach(fn => fn());
+}
+
 function persist(required = false) {
   if (typeof window === 'undefined') return;
   try {
@@ -107,6 +137,17 @@ function persist(required = false) {
       const keep = { ...state, me: anon.me };
       const p = anon.personal;
       out = { ...keep, follows: p.follows, saves: p.saves, boards: p.boards, bag: p.bag, watchedStories: p.prefs.watchedStories, hiddenMakers: p.prefs.hiddenMakers, holds: state.holds.filter((h) => h.cartId !== MY_CART) };
+    }
+    if (chatOwner && sharedHistory) {
+      out = { ...out, ...sharedHistory };
+      // The mock only appends messages and read markers. Avoid rewriting large
+      // attachments on unrelated saves (and overwriting another tab's changes).
+      if (savedChatSize !== chatSize()) {
+        const { messages, readThreads } = state;
+        window.localStorage.setItem(chatKey(chatOwner), JSON.stringify({ messages, readThreads }));
+        savedChatSize = chatSize();
+      }
+      required = false; // The attachment is already safely stored in this account.
     }
     window.localStorage.setItem(KEY, JSON.stringify(out));
   } catch (error) { if (required) throw error; }
@@ -120,6 +161,7 @@ function save(required = false) {
 /** ./sync only. Switch between the signed-out browser and a signed-in account. */
 export function _setAccount(a: Account | null, personal?: Personal) {
   load();
+  _setChatOwner(a?.id ?? null);
   if (a && !account) anon = { personal: readPersonal(), me: clone(state.me) };
   if (!a) {
     if (account && anon) { writePersonal(anon.personal); state.me = anon.me; }
@@ -147,6 +189,7 @@ export async function resetDemo() {
   await ready();
   const keep = account ? { personal: readPersonal(), me: clone(state.me) } : null;
   state = fresh();
+  savedChatSize = '';
   if (keep) { writePersonal(keep.personal); state.me = keep.me; }
   save();
 }
@@ -621,8 +664,10 @@ export async function markThreadRead(makerId: string) {
   const last = latestMessages().get(makerId);
   if (last && unread(last)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
 }
-export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }): Promise<ChatMessage | null> {
-  await ready(); if (!text.trim() && !imageUrl && !document) return null;
+export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }, owner = chatOwner): Promise<ChatMessage | null> {
+  await ready();
+  if (owner !== chatOwner) throw new Error('Chat account changed');
+  if (!text.trim() && !imageUrl && !document) return null;
   const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl, ...document };
   state.messages.push(msg);
   // A full demo store must leave the attachment in the composer, not silently lose it on reload.

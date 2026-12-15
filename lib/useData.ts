@@ -8,14 +8,15 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
   const ref = useRef(load); ref.current = load;
   // A slow initial read or a previous filter must never overwrite a newer response.
   const revision = useRef(0);
+  const invalidate = useCallback(() => ++revision.current, []);
   const run = useCallback(() => {
-    const current = ++revision.current;
+    const current = invalidate();
     ref.current().then(v => { if (revision.current === current) setValue(v); });
-  }, []);
+  }, [invalidate]);
   useEffect(() => {
     run();
     const unsubscribe = subscribe(run);
-    return () => { revision.current++; unsubscribe(); };
+    return () => { invalidate(); unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return [value, run];

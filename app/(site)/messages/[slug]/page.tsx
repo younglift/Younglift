@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { chatSuggestions } from '@/lib/chatSuggestions';
-import { getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine, sendMessage, uploadImage } from '@/lib/data';
+import { getChatOwner, getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine, sendMessage, uploadImage } from '@/lib/data';
 import { clock, formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { BackButton } from '@/components/u/Bits';
@@ -64,6 +64,7 @@ function Chat({ slug }: { slug: string }) {
   if (thread === null) return <main className="u-page"><Wash /><span className="hand">Maker not found</span><Link href="/messages" className="cta">Messages</Link></main>;
   if (!m || !msgs) return <Loading />;
   async function send(question?: string) {
+    const owner = getChatOwner();
     const body = question ?? text;
     const attachment = question ? null : draft?.file;
     if (!m || !msgs || sending || (!body.trim() && !attachment)) return;
@@ -80,7 +81,7 @@ function Chat({ slug }: { slug: string }) {
         setError(PHOTO_ERROR);
         return;
       }
-      await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image, document);
+      await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, image, document, owner);
       if (!question) {
         setText('');
         setDraft(null);
