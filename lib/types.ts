@@ -100,7 +100,7 @@ export type PostKind = 'video' | 'journal' | 'in_progress'
 export type Post = { id: string; makerId: string; kind: PostKind; caption: string; imageUrl?: string; seconds?: number; productIds: string[]; showAsStory?: boolean; createdAt: string }
 
 /** One thread per maker + buyer. fromMe = written by the buyer. buyer defaults to the signed-in buyer ('me'). */
-export type ChatMessage = { id: string; makerId: string; buyer?: string; buyerName?: string; fromMe: boolean; text: string; at: string; productId?: string; requestId?: string; listingId?: string; imageUrl?: string }
+export type ChatMessage = { id: string; makerId: string; buyer?: string; buyerName?: string; fromMe: boolean; text: string; at: string; productId?: string; requestId?: string; listingId?: string; imageUrl?: string; fileName?: string; fileUrl?: string }
 export type BudgetBand = 'under_100' | '100_200' | '200_400' | 'not_sure'
 export type CustomRequest = {
   id: string; makerId: string; kind: string; text: string; photos: string[]

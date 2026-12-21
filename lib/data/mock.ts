@@ -10,7 +10,7 @@ import {
   DEMO_ME, ago, ahead, seedApplications, seedMakers, seedMessages, seedOrders, seedPosts, seedProducts,
   seedRequests, seedReviews, seedStats,
 } from './mock-data';
-import { type Personal, emptyPersonal, emptyPrefs, normPersonal } from './personal';
+import { type Personal, emptyPersonal, emptyPrefs, normPersonal, profileThumbnail } from './personal';
 import * as cat from './catalog';
 
 export const HOLD_MINUTES = 15;
@@ -26,7 +26,7 @@ function fresh() {
   const products = seedProducts();
   const byId = new Map(products.map((p) => [p.id, p]));
   return {
-    me: { ...DEMO_ME, ...(LIVE ? { address: emptyPrefs().address } : {}), taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
+    me: { ...DEMO_ME, profilePhoto: '', ...(LIVE ? { address: emptyPrefs().address } : {}), taste: { categories: [] as Category[], styles: [] as string[], materials: [] as string[] } as Taste, onboarded: false, hintsSeen: false },
     makers: seedMakers(),
     products,
     follows: (LIVE ? [] : ['inez', 'mara', 'ula']) as string[],
@@ -88,19 +88,49 @@ async function ready() { load(); if (gate) await gate; }
 function readPersonal(): Personal {
   return normPersonal({
     taste: state.me.taste,
-    prefs: { onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen, address: state.me.address, notify: state.me.notify, watchedStories: state.watchedStories ?? [], hiddenMakers: state.hiddenMakers },
+    prefs: { profilePhoto: state.me.profilePhoto, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen, address: state.me.address, notify: state.me.notify, watchedStories: state.watchedStories ?? [], hiddenMakers: state.hiddenMakers },
     follows: state.follows, saves: state.saves, boards: state.boards, bag: state.bag,
   });
 }
 function writePersonal(p: Personal) {
-  state.me = { ...state.me, taste: clone(p.taste), onboarded: p.prefs.onboarded, hintsSeen: p.prefs.hintsSeen, address: clone(p.prefs.address), notify: clone(p.prefs.notify) };
+  state.me = { ...state.me, profilePhoto: p.prefs.profilePhoto, taste: clone(p.taste), onboarded: p.prefs.onboarded, hintsSeen: p.prefs.hintsSeen, address: clone(p.prefs.address), notify: clone(p.prefs.notify) };
   state.watchedStories = [...p.prefs.watchedStories]; state.hiddenMakers = [...p.prefs.hiddenMakers];
   state.follows = [...p.follows]; state.saves = [...p.saves]; state.boards = clone(p.boards); state.bag = clone(p.bag);
   // holds follow the bag: drop holds for pieces no longer in it, hold pieces that arrived from another device
   state.holds = state.holds.filter((h) => h.cartId !== MY_CART || state.bag.some((l) => l.productId === h.pieceId));
   Array.from(new Set(state.bag.map((l) => l.productId))).forEach((id) => { if (!myHold(id)) holdMine(id); });
 }
-function persist() {
+// Chats are still browser-only. Keep new signed-in history out of the shared
+// catalogue. Old unowned demo messages cannot be attributed to an account.
+type History = Pick<State, 'messages' | 'readThreads'>;
+let sharedHistory: History | undefined;
+let chatOwner: string | null = null;
+const chatKey = (id: string) => 'uplift-chat-v1-' + id;
+let savedChatSize = '';
+const chatSize = () => state.messages.length + ':' + state.readThreads.length;
+
+export const getChatOwner = () => chatOwner;
+export function _setChatOwner(id: string | null) {
+  if (id === chatOwner) return;
+  load();
+  if (!chatOwner) sharedHistory = { messages: state.messages, readThreads: state.readThreads };
+  chatOwner = id;
+  let history = id ? undefined : sharedHistory;
+  if (id) {
+    try {
+      const raw = window.localStorage.getItem(chatKey(id));
+      const data = raw && JSON.parse(raw);
+      if (Array.isArray(data?.messages) && Array.isArray(data?.readThreads)) history = data;
+    } catch { /* unreadable history, show seed messages only */ }
+  }
+  state.messages = history?.messages ?? seedMessages();
+  state.readThreads = history?.readThreads ?? [];
+  savedChatSize = chatSize();
+  if (!id) sharedHistory = undefined;
+  listeners.forEach(fn => fn());
+}
+
+function persist(required = false) {
   if (typeof window === 'undefined') return;
   try {
     let out: State = state;
@@ -109,11 +139,22 @@ function persist() {
       const p = anon.personal;
       out = { ...keep, follows: p.follows, saves: p.saves, boards: p.boards, bag: p.bag, watchedStories: p.prefs.watchedStories, hiddenMakers: p.prefs.hiddenMakers, holds: state.holds.filter((h) => h.cartId !== MY_CART) };
     }
+    if (chatOwner && sharedHistory) {
+      out = { ...out, ...sharedHistory };
+      // The mock only appends messages and read markers. Avoid rewriting large
+      // attachments on unrelated saves (and overwriting another tab's changes).
+      if (savedChatSize !== chatSize()) {
+        const { messages, readThreads } = state;
+        window.localStorage.setItem(chatKey(chatOwner), JSON.stringify({ messages, readThreads }));
+        savedChatSize = chatSize();
+      }
+      required = false; // The attachment is already safely stored in this account.
+    }
     window.localStorage.setItem(KEY, JSON.stringify(out));
-  } catch { /* full or blocked */ }
+  } catch (error) { if (required) throw error; }
 }
-function save() {
-  persist();
+function save(required = false) {
+  persist(required);
   listeners.forEach((fn) => fn());
   changeHook?.();
 }
@@ -121,6 +162,7 @@ function save() {
 /** ./sync only. Switch between the signed-out browser and a signed-in account. */
 export function _setAccount(a: Account | null, personal?: Personal) {
   load();
+  _setChatOwner(a?.id ?? null);
   if (a && !account) anon = { personal: readPersonal(), me: clone(state.me) };
   if (!a) {
     if (account && anon) { writePersonal(anon.personal); state.me = anon.me; }
@@ -176,6 +218,7 @@ export async function resetDemo() {
   await ready();
   const keep = account ? { personal: readPersonal(), me: clone(state.me) } : null;
   state = fresh();
+  savedChatSize = '';
   if (keep) { writePersonal(keep.personal); state.me = keep.me; }
   save();
 }
@@ -250,6 +293,26 @@ const buyable = (p: Product) => p.status === 'live' && makerOf(p.makerId)?.statu
 // ---------- buyer: browse ----------
 
 export async function getMe() { await ready(); return clone(state.me); }
+export async function getProfilePhoto(id: string) {
+  await ready();
+  if (LIVE) return account?.id === id ? state.me.profilePhoto : '';
+  try { return profileThumbnail(localStorage.getItem('uplift-avatar-' + id)); } catch { return ''; }
+}
+export async function saveProfilePhoto(id: string, photo: string) {
+  await ready();
+  if (!id || (photo && !profileThumbnail(photo))) throw new Error('Invalid profile photo');
+  if (!LIVE) {
+    if (photo) localStorage.setItem('uplift-avatar-' + id, photo);
+    else localStorage.removeItem('uplift-avatar-' + id);
+    listeners.forEach(fn => fn());
+    return;
+  }
+  if (account?.id !== id) throw new Error('Account changed');
+  const prefs = { ...readPersonal().prefs, profilePhoto: photo };
+  if (photo && new Blob([JSON.stringify(prefs)]).size > 18000) throw new Error('Profile size limit');
+  state.me.profilePhoto = photo;
+  save();
+}
 export async function saveTaste(t: Taste) { await ready(); state.me.taste = clone(t); state.me.onboarded = true; save(); }
 export async function saveAddress(a: typeof DEMO_ME.address) { await ready(); state.me.address = clone(a); save(); }
 export async function saveNotify(n: typeof DEMO_ME.notify) { await ready(); state.me.notify = clone(n); save(); }
@@ -592,27 +655,54 @@ export function replyLine(m: Pick<Maker, 'name' | 'replyHours'>) {
   if (m.replyHours == null || m.replyHours > 72) return undefined;
   return m.replyHours <= 24 ? `${m.name} usually replies within a day` : `${m.name} usually replies within a few days`;
 }
+function latestMessages() {
+  const latest = new Map<string, ChatMessage>();
+  for (const msg of state.messages) {
+    if ((msg.buyer ?? MY_CART) === MY_CART) latest.set(msg.makerId, msg);
+  }
+  return latest;
+}
+function unread(msg: ChatMessage) {
+  return !msg.fromMe && !state.readThreads.includes(`${msg.makerId}:${msg.id}`);
+}
 export async function getThreads() {
   await ready();
+  const latest = latestMessages();
   const out: { maker: Maker; last: ChatMessage; unread: boolean }[] = [];
   for (const m of state.makers) {
-    const msgs = state.messages.filter((x) => x.makerId === m.id && (x.buyer ?? MY_CART) === MY_CART);
-    if (!msgs.length) continue;
-    const last = msgs[msgs.length - 1];
-    out.push({ maker: viewMaker(m), last, unread: !last.fromMe && !state.readThreads.includes(`${m.id}:${last.id}`) });
+    const last = latest.get(m.id);
+    if (last) out.push({ maker: clone(viewMaker(m)), last: { ...last }, unread: unread(last) });
   }
-  return clone(out.sort((a, b) => b.last.at.localeCompare(a.last.at)));
+  return out.sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
-export async function getUnreadCount() { return (await getThreads()).filter((t) => t.unread).length; }
-export async function getMessages(makerId: string) { await ready(); return clone(state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART)); }
+export async function getUnreadCount() {
+  await ready();
+  const latest = latestMessages();
+  return state.makers.filter(m => {
+    const last = latest.get(m.id);
+    return last && unread(last);
+  }).length;
+}
+// Message fields are primitives. Copy the records without serialising every attachment again.
+function conversation(makerId: string | null, buyer: string) {
+  return state.messages.filter(x => x.makerId === makerId && (x.buyer ?? MY_CART) === buyer).map(x => ({ ...x }));
+}
+export async function getMessages(makerId: string) { await ready(); return conversation(makerId, MY_CART); }
 export async function markThreadRead(makerId: string) {
-  await ready(); const msgs = state.messages.filter((x) => x.makerId === makerId && (x.buyer ?? MY_CART) === MY_CART); const last = msgs[msgs.length - 1];
-  if (last && !last.fromMe && !state.readThreads.includes(`${makerId}:${last.id}`)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
+  await ready();
+  const last = latestMessages().get(makerId);
+  if (last && unread(last)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
 }
-export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string): Promise<ChatMessage | null> {
-  await ready(); if (!text.trim() && !imageUrl) return null;
-  const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl };
-  state.messages.push(msg); save(); return clone(msg);
+export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }, owner = chatOwner): Promise<ChatMessage | null> {
+  await ready();
+  if (owner !== chatOwner) throw new Error('Chat account changed');
+  if (!text.trim() && !imageUrl && !document) return null;
+  const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl, ...document };
+  state.messages.push(msg);
+  // A full demo store must leave the attachment in the composer, not silently lose it on reload.
+  try { save(!!(document || imageUrl)); }
+  catch (error) { state.messages.pop(); throw error; }
+  return { ...msg };
 }
 export const BUDGET_LABEL: Record<BudgetBand, string> = { under_100: 'Under 100€', '100_200': '100–200€', '200_400': '200–400€', not_sure: 'Not sure' };
 export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' | 'createdAt' | 'buyerName'>): Promise<CustomRequest> {
@@ -847,14 +937,14 @@ export async function getStudioRequests() { await ready(); return clone(state.re
 export async function getStudioThreads() {
   await ready(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
   const keys = Array.from(new Set(msgs.map((x) => x.buyer ?? MY_CART)));
-  return clone(keys.map((k) => {
+  return keys.map((k) => {
     const mine = msgs.filter((x) => (x.buyer ?? MY_CART) === k);
     const last = mine[mine.length - 1];
-    return { buyer: k, name: k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer', last, count: mine.length, waiting: last.fromMe };
-  }).sort((a, b) => b.last.at.localeCompare(a.last.at)));
+    return { buyer: k, name: k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer', last: { ...last }, count: mine.length, waiting: last.fromMe };
+  }).sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
 export async function getStudioMessages(buyer: string) {
-  await ready(); return clone(state.messages.filter((x) => x.makerId === state.myMakerId && (x.buyer ?? MY_CART) === buyer));
+  await ready(); return conversation(state.myMakerId, buyer);
 }
 /** Maker answers a buyer (studio side of the same thread). */
 export async function replyAsMaker(text: string, buyer: string = MY_CART) {

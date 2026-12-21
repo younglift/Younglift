@@ -5,6 +5,7 @@ import type { BagLine, Board, Taste } from '@/lib/types';
 export type Address = { fullName: string; phone: string; locker: string; street: string };
 export type Notify = { replies: boolean; shipping: boolean; newFromFollowed: boolean };
 export type Prefs = {
+  profilePhoto: string
   onboarded: boolean; hintsSeen: boolean; address: Address; notify: Notify
   watchedStories: string[]; hiddenMakers: string[]
 };
@@ -13,7 +14,7 @@ export type Personal = { taste: Taste; prefs: Prefs; follows: string[]; saves: s
 
 export const emptyTaste = (): Taste => ({ categories: [], styles: [], materials: [] });
 export const emptyPrefs = (): Prefs => ({
-  onboarded: false, hintsSeen: false,
+  profilePhoto: '', onboarded: false, hintsSeen: false,
   address: { fullName: '', phone: '', locker: '', street: '' },
   notify: { replies: true, shipping: true, newFromFollowed: false },
   watchedStories: [], hiddenMakers: [],
@@ -32,9 +33,17 @@ export function normTaste(x: unknown): Taste {
   const o = obj(x);
   return { categories: strs(o.categories, 20) as Taste['categories'], styles: strs(o.styles, 50), materials: strs(o.materials, 50) };
 }
+// Keep the private thumbnail small enough to share the 20 kB preferences column.
+export const MAX_PHOTO_LENGTH = 10000;
+export function profileThumbnail(value: unknown): string {
+  return typeof value === 'string' && value.length <= MAX_PHOTO_LENGTH &&
+    /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : '';
+}
+
 export function normPrefs(x: unknown): Prefs {
   const o = obj(x); const d = emptyPrefs(); const a = obj(o.address); const n = obj(o.notify);
   return {
+    profilePhoto: profileThumbnail(o.profilePhoto),
     onboarded: bool(o.onboarded, d.onboarded), hintsSeen: bool(o.hintsSeen, d.hintsSeen),
     address: { fullName: str(a.fullName), phone: str(a.phone), locker: str(a.locker), street: str(a.street) },
     notify: { replies: bool(n.replies, d.notify.replies), shipping: bool(n.shipping, d.notify.shipping), newFromFollowed: bool(n.newFromFollowed, d.notify.newFromFollowed) },

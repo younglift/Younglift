@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useAuth } from '@/lib/auth';
 import { joinHref, stashIntent, type Intent } from '@/lib/auth/gate';
 import Loading from './Loading';
@@ -12,10 +12,10 @@ export default function RequireAuth({ kind, title, from, children }: { kind: Int
   const router = useRouter();
   useEffect(() => {
     if (!ready || user) return;
-    const next = location.pathname + location.search;
+    const next = location.pathname + location.search + location.hash;
     stashIntent({ kind, title }, next);
     router.replace(joinHref({ kind, title }, next, from));
   }, [ready, user, kind, title, from, router]);
   if (!ready || !user) return <Loading />;
-  return <>{children}</>;
+  return <Fragment key={user.id}>{children}</Fragment>;
 }

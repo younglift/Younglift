@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { createBoard, deleteBoard, getBoards, getMakers, getSaved, removeFromBoard } from '@/lib/data';
 import { plural } from '@/lib/format';
 import { useData } from '@/lib/useData';
-import { ProductCard } from '@/components/u/Bits';
+import { BackButton, ProductCard } from '@/components/u/Bits';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
@@ -42,7 +42,10 @@ export default function Saved() {
     <>
       <Wash src={list[0]?.images[0] ?? '/img/plates.jpg'} />
       <main className="u-page">
-        <div className="u-head"><span><h1 className="hand">Saved</h1><span className="m sub">{plural(saved.length, 'piece')} · {plural(boards.length, 'board')}</span></span></div>
+        <div className="u-head">
+          <BackButton href="/account" />
+          <span><h1 className="hand">Saved</h1><span className="m sub">{plural(saved.length, 'piece')} · {plural(boards.length, 'board')}</span></span>
+        </div>
         <div className={`snap-x bleed gap-12 ${ss.boards}`}>
           {tile('all', 'All saved', saved.map((p) => p.id))}
           {boards.map((b) => tile(b.id, b.name, b.productIds))}

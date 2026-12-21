@@ -10,6 +10,8 @@ const all = [
   t.makerNewOrder({ makerName: evil, order: o, buyerFirstName: evil, buyerCity: evil, orderUrl: '/x' }),
   t.applicationReceived({ name: evil }), t.applicationApproved({ name: evil }),
 ];
+assert.ok(all[0].html.includes('/account#orders'), 'confirmation link should open the order list');
+assert.ok(all[0].text.includes('/account#orders'), 'plain text should link directly to orders');
 for (const e of all) {
   assert.ok(!/<script/i.test(e.html), 'script tag leaked');
   assert.ok(!/<img src=x/i.test(e.html), 'img tag leaked');

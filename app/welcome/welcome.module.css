@@ -41,7 +41,7 @@
 .tile :global(.chk){position:absolute;right:10px;top:10px;z-index:1;border:0}
 .foot{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:12px;max-width:528px;margin:0 auto}
 .foot :global(.cta){flex:1}
-.skip{font:600 14px var(--u-ui);padding:0 10px;min-height:44px;display:flex;align-items:center}
+.skip{background:none;border:0;cursor:pointer;font:600 14px var(--u-ui);padding:0 10px;min-height:44px;display:flex;align-items:center}
 .tasteHead{display:none}
 @media (min-width:820px){
   /* desktop-Taste: centred, one row of six, Skip + CTA centred */

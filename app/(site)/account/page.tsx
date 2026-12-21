@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
-import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, getUnreadCount, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
+import { useEffect, useRef, useState } from 'react';
+import { CATEGORY_LABEL, addReview, canReturn, getFollowing, getMe, getMyMaker, getOrders, getSaved, markDelivered, requestReturn, resetDemo, saveAddress, saveNotify } from '@/lib/data';
 import { longDate, monthName, plural, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { Stars } from '@/components/u/Bits';
@@ -9,6 +9,7 @@ import { toast } from '@/components/u/Toast';
 import Loading from '@/components/u/Loading';
 import Wash from '@/components/u/Wash';
 import Img from '@/components/u/Img';
+import ProfilePhoto from './ProfilePhoto';
 import ac from './account.module.css';
 import Icon from '@/components/u/Icon';
 import { demoMode, signOut, useAuth } from '@/lib/auth';
@@ -23,7 +24,17 @@ export default function Account() {
   const { user } = useAuth();
   const router = useRouter();
   const [orders] = useData(getOrders);
-  const [unread] = useData(getUnreadCount);
+  const ordersToggle = useRef<HTMLButtonElement>(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  useEffect(() => {
+    // Next commits the new URL after the first render during checkout navigation.
+    const openFromLink = () => {
+      if (window.location.hash === '#orders') setOrdersOpen(true);
+    };
+    openFromLink();
+    window.addEventListener('hashchange', openFromLink);
+    return () => window.removeEventListener('hashchange', openFromLink);
+  }, []);
   const [maker] = useData(getMyMaker);
   const [following] = useData(getFollowing);
   const [saved] = useData(getSaved);
@@ -49,11 +60,15 @@ export default function Account() {
       <Wash src={orders[0]?.lines[0].product.images[0] ?? '/img/bracelet.jpg'} />
       <main className={`u-page ${ac.page}`}>
         <div className={ac.left}>
-        <div className={`u-head ${ac.head}`}><span className={`gs ${ac.me}`}><span className="hand">{name.slice(0, 1)}</span></span><span><h1 className="hand">{name}</h1><span className="m sub">{me.city ? `${me.city} · ` : ''}with us since {since}</span></span>
+        <div className={`u-head ${ac.head}`}>{user && <ProfilePhoto key={user.id} id={user.id} initial={name.slice(0, 1)} />}<span><h1 className="hand">{name}</h1><span className="m sub">{me.city ? `${me.city} · ` : ''}with us since {since}</span></span>
           <span className={ac.stats}>
             <Link href="/following" className="gs"><b>{following?.length ?? 0}</b><span>following</span></Link>
             <Link href="/saved" className="gs"><b>{saved?.length ?? 0}</b><span>saved</span></Link>
-            <a href="#orders" className="gs"><b>{orders.length}</b><span>orders</span></a>
+            <button type="button" className="gs" onClick={() => {
+              setOrdersOpen(true);
+              ordersToggle.current?.focus();
+              ordersToggle.current?.scrollIntoView({ block: 'nearest' });
+            }}><b>{orders.length}</b><span>orders</span></button>
           </span>
         </div>
         <div className={`g u-card ${ac.love}`}>
@@ -66,8 +81,6 @@ export default function Account() {
           <hr className={`hr ${ac.phoneRow}`} />
           <Link className={`${ac.navRow} ${ac.phoneRow}`} href="/saved"><span>Saved</span><span className="m t-small">{plural(saved?.length ?? 0, 'piece')} ›</span></Link>
           <hr className={`hr ${ac.phoneRow}`} />
-          <Link className={ac.navRow} href="/messages"><span>Messages</span><span className="m t-small">{unread ? `${unread} new ` : ''}›</span></Link>
-          <hr className="hr" />
           <Link className={ac.navRow} href="/welcome/taste"><span>Your taste</span><span className="m t-small">{me.taste.categories.map((c) => CATEGORY_LABEL[c]).join(' · ') || 'Not set'} ›</span></Link>
           <hr className="hr" />
           {row('addr', 'Addresses & payment', '')}
@@ -102,10 +115,13 @@ export default function Account() {
           {panel('signin', <>Signed in as <b className="ink">{user?.email}</b>. No password: we email you a code each time. <button type="button" className="link" onClick={async () => { await signOut(); toast('Signed out'); router.replace('/'); }}>Sign out</button></>)}
         </nav>
         </div>
-        <div className={ac.right} id="orders">
+        <div className={ac.right}>
         <div className={ac.orders}>
-        <span className="hand t-18">Your orders</span>
-        {orders.map((o) => {
+        <button ref={ordersToggle} id="orders" type="button" className={`gs row between ${ac.ordersToggle}`} aria-expanded={ordersOpen} onClick={() => setOrdersOpen(!ordersOpen)}>
+          <span>Your orders</span>
+          <span className="row gap-8"><span className="m t-body">{orders.length}</span><Icon name={ordersOpen ? 'chevron-down' : 'chevron'} size={18} /></span>
+        </button>
+        {ordersOpen && orders.map((o) => {
           const st = stepOf(o.status);
           const l = o.lines[0];
           const title = o.lines.length > 1 ? `${l.product.title} + ${o.lines.length - 1} more` : `${l.qty > 1 ? `${l.qty} × ` : ''}${l.product.title}`;
@@ -154,7 +170,7 @@ export default function Account() {
             </article>
           );
         })}
-        {!orders.length ? <div className="g u-card m">No orders yet.</div> : null}
+        {ordersOpen && !orders.length ? <div className="g u-card m">No orders yet.</div> : null}
         </div>
         <Link href={maker ? '/studio' : '/sell'} className={`gs u-card row between ${ac.studio}`}>
           <span className="flex col gap-4"><span className="hand">{maker ? `Your studio · ${maker.name}` : 'You make things too?'}</span><span className="m t-small">{maker ? 'Orders, pieces and payouts' : 'Open your own studio on Uplift'}</span></span><span className={ac.arrow}>→</span><span className={`cta ${ac.studioCta}`}>{maker ? 'Open Studio' : 'Sell on Uplift'}</span>
