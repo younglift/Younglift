@@ -9,6 +9,7 @@ Look: Y2 (same as the sign-in code email, `supabase/templates/code.html`). Code:
 - `send.ts`: `sendEmail(to, email, idempotencyKey)` through Resend's API. **Server only.** No public endpoint
   sends email to an address from a request: each email is sent by the server code of its event.
 - Sender `Uplift <hello@send.upliftmakers.com>`, replies go to info@makerslift.com.
+- `RESEND_API_KEY` (sending-only key "Uplift Vercel") is set in Vercel on Production and Preview since 2026-12-21.
 - Footer has the operator's details (needed for commercial email) and a Privacy link.
 
 Preview: `/dev/emails` on local and preview links (404 on the live site). `?format=text` shows the text version,
@@ -16,9 +17,9 @@ Preview: `/dev/emails` on local and preview links (404 on the live site). `?form
 Tests: `bash scripts/test-emails.sh` (escaping, no `javascript:` links, no line breaks in subjects).
 
 ## Wired to events
-Not yet, on purpose: orders and applications are still demo data in the browser, so a "your order is confirmed"
-email would be about an order that doesn't exist. They get wired when the events become real:
-- applicationReceived / applicationApproved: phase 2 (applications in Supabase, approve in /admin on the server).
+- applicationReceived: `/api/applications/received`, right after a shop is sent (phase 2, live 2026-12-21).
+- applicationApproved: `/api/admin/approve`, when info@makerslift.com approves a shop in /admin (phase 2, live).
+Both go to the maker's sign-in address. Order emails wait for real orders:
 - orderConfirmed / makerNewOrder: phase 4, from the Stripe webhook (payment succeeded), idempotency key = payment group.
 - orderShipped: phase 4, when the maker marks it shipped (server action). orderDelivered: from the carrier's tracking
   or a day after "delivered".
