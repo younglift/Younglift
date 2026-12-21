@@ -185,7 +185,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));scroll-padding-bot
 .t-meta{font-size:12px}.t-small{font-size:13px}.t-body{font-size:15px;line-height:1.5}.t-16{font-size:16px}.t-18{font-size:18px}.t-20{font-size:20px}.t-22{font-size:22px}.t-24{font-size:24px}.t-26{font-size:26px}.t-28{font-size:28px}
 .fw400{font-weight:400}.fw600{font-weight:600}.lh-15{line-height:1.5}.tc{text-align:center}.nowrap{white-space:nowrap}.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.accent{color:var(--u-accent)}.ink{color:var(--u-ink)}.underline{text-decoration:underline;text-underline-offset:3px}.pointer{cursor:pointer}
+.accent{color:var(--u-accent)}.ink{color:var(--u-ink)}.chat-download{overflow-wrap:anywhere}.underline{text-decoration:underline;text-underline-offset:3px}.pointer{cursor:pointer}
 .w-full{width:100%}.rel{position:relative}.minh44{min-height:var(--u-h-btn)}
 .price{font:600 15px var(--u-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* fixed-size photos and avatars */
@@ -211,5 +211,5 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));scroll-padding-bot
 .u-follow{display:inline-grid;place-items:center}
 .u-follow-l{grid-area:1/1;transition:opacity var(--u-dur-hover) var(--u-ease)}
 .u-follow-l[aria-hidden="true"]{opacity:0}
-/* desktop Discover (FIXES 11.3): the page stops on one maker at a time; 100px = the glass header + gap */
-html.u-snap-y{scroll-snap-type:y mandatory;scroll-padding-top:100px}
+/* Desktop Discover includes the header in each slide and has no bottom action bar. */
+html.u-snap-y{scroll-snap-type:y mandatory;scroll-padding-block:0}

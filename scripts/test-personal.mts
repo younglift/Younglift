@@ -144,3 +144,18 @@ test('round trip: applying the plan to the server state gives the target', () =>
   assert.deepEqual([...saves.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]), target.saves);
   assert.deepEqual([...follows], target.follows);
 });
+
+test('profile photo is optional, bounded and merged separately from other settings', () => {
+  const photo = 'data:image/jpeg;base64,/9j/AAAA';
+  const base = emptyPersonal();
+  const local = normPersonal({ prefs: { profilePhoto: photo } });
+  const remote = normPersonal({ prefs: { onboarded: true } });
+  const result = merge3(base, local, remote);
+  assert.equal(result.prefs.profilePhoto, photo);
+  assert.equal(result.prefs.onboarded, true);
+  assert.equal(merge3(result, remote, result).prefs.profilePhoto, '');
+  assert.ok(plan(result, remote).profile);
+  for (const bad of [undefined, 'https://example.com/image.jpg', 'data:image/svg+xml,test', photo + 'A'.repeat(10000)]) {
+    assert.equal(normPersonal({ prefs: { profilePhoto: bad } }).prefs.profilePhoto, '');
+  }
+});

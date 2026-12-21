@@ -14,7 +14,7 @@ function Done() {
   const g = useSearchParams().get('g') ?? '';
   const [orders] = useData(() => getOrderGroup(g), [g]);
   if (!orders) return <Loading />;
-  if (!orders.length) return <main className="u-page narrow"><Wash /><span className="hand">Order not found</span><Link href="/account" className="cta">Your orders</Link></main>;
+  if (!orders.length) return <main className="u-page narrow"><Wash /><span className="hand">Order not found</span><Link href="/account#orders" className="cta">Your orders</Link></main>;
   const first = orders[0];
   const names = orders.map((o) => o.maker.name);
   const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
@@ -40,7 +40,7 @@ function Done() {
         </section>
         <section className="gs u-card t-small lh-15">{who} got a note that you ordered. They’ll message you here if anything changes.</section>
         <div className="g u-bar" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Link href="/account" className="cta">Track my order</Link>
+          <Link href="/account#orders" className="cta">Track my order</Link>
           <Link href="/" className="sec gs">Keep exploring</Link>
         </div>
       </main>

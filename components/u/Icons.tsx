@@ -11,7 +11,7 @@ export const Home = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'c
 export const User = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'currentColor' : 'none'}><circle cx="12" cy="8" r="4" /><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6z" /></svg>;
 export const Send = ({ size }: P) => <svg {...s(size)}><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>;
 export const Bag = ({ size }: P) => <svg {...s(size)}><path d="M5 8h14l-1 12H6z" /><path d="M9 8a3 3 0 016 0" /></svg>;
-export const Chat = ({ size }: P) => <svg {...s(size)}><path d="M4 5h16v11H9l-5 4z" /></svg>;
+export const Chat = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'currentColor' : 'none'}><path d="M4 5h16v11H9l-5 4z" /></svg>;
 export const Trash = ({ size }: P) => <svg {...s(size)}><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></svg>;
 export const Camera = ({ size }: P) => <svg {...s(size)}><path d="M4 8h4l2-3h4l2 3h4v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 export const Clock = ({ size }: P) => <svg {...s(size)}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>;

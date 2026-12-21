@@ -5,7 +5,7 @@
 // "<Name>'s shop" (native snap). Tapping the big photo does nothing; the squares under the maker row pick a photo.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ForYouPiece, Maker, Product } from '@/lib/types';
 import { CATEGORY_LABEL, markHintsSeen, toggleFollow } from '@/lib/data';
@@ -31,6 +31,8 @@ const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) =>
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** FIXES 13.9: the second tab is the maker's shop, named after the maker of the piece on screen. */
 export const shopName = (m: Maker) => `${m.name}’s shop`;
+// The shop peeks by 22px, so its stop is the scroller's max, not one full screen width.
+const shopLeft = (l: HTMLDivElement) => Math.max(1, l.scrollWidth - l.clientWidth);
 /** Photos of one piece: the tall hero made for the screen first (FIXES 11.1), then the other photos. */
 const photosOf = (p: Product) => [p.hero?.tall ?? p.images[0], ...p.images.slice(1)];
 
@@ -54,22 +56,27 @@ export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouP
     return () => window.removeEventListener('u:discover-top', top);
   }, []);
   // FIXES 13.3: first visit only, 1.2s after opening, the feed nudges up 48px and back (the edge of the next piece shows).
+  const [interacted, setInteracted] = useState(false);
   const nudge = useRef<Animation | undefined>(undefined);
   useEffect(() => {
     if (!firstVisit) return;
-    if (reduced()) { markHintsSeen(); return; }
+    if (interacted || reduced()) { markHintsSeen(); return; }
     const t = window.setTimeout(() => {
       nudge.current = feed.current?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-48px)', offset: 0.45 }, { transform: 'translateY(0)' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
       markHintsSeen();
     }, 1200);
     return () => window.clearTimeout(t);
-  }, [firstVisit]);
+  }, [firstVisit, interacted]);
+  const stopHints = () => {
+    nudge.current?.cancel();
+    if (firstVisit && !interacted) setInteracted(true);
+  };
   return (
-    <div className={s.feed} ref={feed} onScroll={onScroll} onTouchStart={() => nudge.current?.cancel()}>
+    <div className={s.feed} ref={feed} onScroll={onScroll} onPointerDownCapture={stopHints} onWheelCapture={stopHints} onKeyDownCapture={stopHints}>
       {items.map((it, i) => (
         <section key={it.pieceId} className={s.mk} aria-label={`${it.products[pieceIndex(it)]?.title ?? ''} by ${it.maker.name}`} data-maker={it.maker.name}>
           {i - cur >= -1 && i - cur <= 2
-            ? <Screen item={it} inBag={inBag} active={i === cur} peek={firstVisit && i === 0} />
+            ? <Screen item={it} inBag={inBag} active={i === cur} peek={firstVisit && !interacted && i === 0} />
             : <Ghost src={it.products[pieceIndex(it)]?.images[0]} />}
         </section>
       ))}
@@ -120,9 +127,6 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   const onLast = k === last;
   const [all, setAll] = useState<number | null>(null);
   const added = inBag.has(p.id);
-  // The shop starts 22px before the right edge (it peeks on the last photo, FIXES 14.1), so its scroll position is the
-  // scroller's max, not one screen width.
-  const shopLeft = (l: HTMLDivElement) => Math.max(1, l.scrollWidth - l.clientWidth);
   const go = (i: number) => {
     const l = lay.current; if (!l) return;
     if (i === 1) setPic(last);  // FIXES 14.1: swiping back from the shop returns to the last photo
@@ -132,7 +136,7 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const line = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
-  const paint = () => {
+  const paint = useCallback(() => {
     const l = lay.current; if (!l) return;
     const f = Math.max(0, Math.min(1, l.scrollLeft / shopLeft(l)));
     const a = tabRefs.current[0], b = tabRefs.current[1];
@@ -140,14 +144,18 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
       line.current.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
       line.current.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f}px`;
     }
-  };
+  }, []);
   const onLay = () => {
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(paint);
     const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / shopLeft(l));
     if (i !== panel) { setPanel(i); if (i === 1) setPic(last); }
   };
   // FIXES 15.2: the underline is measured on mount, on resize and when the tab names change, not on every render.
-  useEffect(() => { paint(); const r = () => paint(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, [m.name]);
+  useEffect(() => {
+    paint();
+    window.addEventListener('resize', paint);
+    return () => { cancelAnimationFrame(frame.current); window.removeEventListener('resize', paint); };
+  }, [m.name, paint]);
   // FIXES 15.1: the shop (and its video) mounts 500ms after the screen settles, not in the middle of the swipe.
   const [shopReady, setShopReady] = useState(false);
   useEffect(() => {
