@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ForYouPiece, Maker, Product } from '@/lib/types';
 import { CATEGORY_LABEL, markHintsSeen, toggleFollow } from '@/lib/data';
+import { washSrc } from '@/lib/img';
 import { formatEUR, formatEURExact, shipsLine } from '@/lib/format';
 import { FollowButton, SaveButton, useAddToBag } from '@/components/u/Bits';
 import { useGate } from '@/lib/auth/gate';
@@ -16,6 +17,14 @@ import Img from '@/components/u/Img';
 import Icon from '@/components/u/Icon';
 import { StoryAvatar, StoryFull, StoryMedia, StoryProgress, noAutoplay, storyLines, useStoryTime } from '@/components/u/Story';
 import s from './phone.module.css';
+
+/** FIXES 15.1: screens far from view show the photo's pre-blurred 64px copy (no CSS blur; uploads keep the CSS blur). */
+function Ghost({ src }: { src?: string }) {
+  if (!src) return null;
+  const w = washSrc(src);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={w} alt="" loading="lazy" decoding="async" className={`${s.ghost} ${w === src ? s.ghostBlur : ''}`} />;
+}
 
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
 const pieceIndex = (it: ForYouPiece) => Math.max(0, it.products.findIndex((p) => p.id === it.pieceId));
@@ -28,7 +37,15 @@ const photosOf = (p: Product) => [p.hero?.tall ?? p.images[0], ...p.images.slice
 export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouPiece[]; inBag: Set<string>; firstVisit: boolean }) {
   const feed = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
-  const onScroll = () => { const f = feed.current; if (!f) return; const i = Math.round(f.scrollTop / f.clientHeight); if (i !== cur) setCur(i); };
+  // FIXES 15.1: the screen on view is only updated once the swipe has settled, so nothing mounts (next screens, the
+  // shop, its video) while the finger is moving. Screens from one above to two below are mounted, so the next one is
+  // always ready before you swipe to it.
+  const settle = useRef(0);
+  const onScroll = () => {
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => { const f = feed.current; if (!f) return; setCur(Math.round(f.scrollTop / f.clientHeight)); }, 80);
+  };
+  useEffect(() => () => window.clearTimeout(settle.current), []);
   const toPiece = (i: number) => { const f = feed.current; if (f) f.scrollTo({ top: i * f.clientHeight, behavior: reduced() ? 'auto' : 'smooth' }); };
   // FIXES 12.2: For you tapped in the bottom nav while already on it = back to the first piece, on Product.
   useEffect(() => {
@@ -51,9 +68,9 @@ export default function PhoneFeed({ items, inBag, firstVisit }: { items: ForYouP
     <div className={s.feed} ref={feed} onScroll={onScroll} onTouchStart={() => nudge.current?.cancel()}>
       {items.map((it, i) => (
         <section key={it.pieceId} className={s.mk} aria-label={`${it.products[pieceIndex(it)]?.title ?? ''} by ${it.maker.name}`} data-maker={it.maker.name}>
-          {Math.abs(i - cur) <= 1
+          {i - cur >= -1 && i - cur <= 2
             ? <Screen item={it} inBag={inBag} active={i === cur} peek={firstVisit && i === 0} />
-            : <Img small src={it.products[pieceIndex(it)]?.images[0]} alt="" className={s.ghost} />}
+            : <Ghost src={it.products[pieceIndex(it)]?.images[0]} />}
         </section>
       ))}
       <section className={`${s.mk} ${s.end}`}>
@@ -129,7 +146,15 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
     const l = lay.current; if (!l) return; const i = Math.round(l.scrollLeft / shopLeft(l));
     if (i !== panel) { setPanel(i); if (i === 1) setPic(last); }
   };
-  useEffect(() => { paint(); const r = () => paint(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); });
+  // FIXES 15.2: the underline is measured on mount, on resize and when the tab names change, not on every render.
+  useEffect(() => { paint(); const r = () => paint(); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, [m.name]);
+  // FIXES 15.1: the shop (and its video) mounts 500ms after the screen settles, not in the middle of the swipe.
+  const [shopReady, setShopReady] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setTimeout(() => setShopReady(true), 500);
+    return () => window.clearTimeout(t);
+  }, [active]);
   // FIXES 12.2: back to the top also puts this screen back on Product (instant: it is moving out of view anyway)
   useEffect(() => {
     const top = () => { const l = lay.current; if (l && l.scrollLeft) l.scrollTo({ left: 0, behavior: 'auto' }); };
@@ -202,7 +227,7 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
 
         {/* 2 · the maker's shop (FIXES 13.6 / 13.9) */}
         <div className={`${s.pan} ${s.panDark} ${s.panShop}`}>
-          {panel === 1 || active ? <Shop item={item} active={active && panel === 1} onPick={(id) => { setPid(id); setPic(0); go(0); }} /> : null}
+          {panel === 1 || (active && (shopReady || onLast)) ? <Shop item={item} active={active && panel === 1} onPick={(id) => { setPid(id); setPic(0); go(0); }} /> : null}
         </div>
       </div>
       {/* one fixed layer per screen: the tabs never move during a sideways swipe */}
@@ -320,7 +345,7 @@ function Shop({ item, active, onPick }: { item: ForYouPiece; active: boolean; on
           <div className={s.works}>
             {works.map((x) => (
               <button key={x.id} type="button" className={s.work} onClick={() => onPick(x.id)} aria-label={`${x.title}, ${formatEUR(x.priceCents)}`}>
-                <Img small src={x.images[0]} alt="" />
+                <Img small sizes="50vw" src={x.images[0]} alt="" />
                 <span className={s.workText}><span className="minw0 ellipsis">{x.title}</span><b>{formatEUR(x.priceCents)}</b></span>
               </button>
             ))}
