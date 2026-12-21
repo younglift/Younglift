@@ -3,10 +3,18 @@
 set -eu
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-node_modules/.bin/tsc lib/data/mock.ts --outDir "$out" --module commonjs --target es2020 --noCheck
-node - "$out" <<'JS'
+# A small tsconfig, so the "@/..." imports (the mock loads lib/data/catalog) compile too.
+printf '%s' "{ \"extends\": \"$PWD/tsconfig.json\",
+  \"compilerOptions\": { \"outDir\": \"$out/js\", \"rootDir\": \"$PWD\", \"module\": \"commonjs\", \"moduleResolution\": \"node\", \"target\": \"es2020\",
+    \"noEmit\": false, \"incremental\": false, \"plugins\": [] },
+  \"include\": [], \"files\": [\"$PWD/lib/data/mock.ts\"] }" > "$out/tsconfig.json"
+node_modules/.bin/tsc -p "$out/tsconfig.json" --noCheck
+node - "$out/js" <<'JS'
 const assert = require('node:assert/strict');
-const data = require(process.argv[2] + '/mock.js');
+const Module = require('node:module');
+const resolve = Module._resolveFilename;   // map "@/x" to the compiled copy of x
+Module._resolveFilename = function (req, ...rest) { return resolve.call(this, req.startsWith('@/') ? process.argv[2] + '/' + req.slice(2) : req, ...rest); };
+const data = require(process.argv[2] + '/lib/data/mock.js');
 const store = new Map();
 let full = false;
 global.window = { localStorage: {

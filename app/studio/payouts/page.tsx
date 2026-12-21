@@ -1,5 +1,6 @@
 'use client';
 import { connectPayouts, getPayouts, getStudioProducts } from '@/lib/data';
+import { demoMode } from '@/lib/auth';
 import { formatEURExact } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { BackButton } from '@/components/u/Bits';
@@ -47,7 +48,7 @@ export default function Payouts() {
         </div>
         <div className="g u-bar">
           {on ? <span className="m grow tc">Payouts connected</span>
-            : <button type="button" className="cta" onClick={async () => { await connectPayouts(); toast('Connected (test mode: real Stripe comes next)'); }}>Connect with Stripe</button>}
+            : <button type="button" className="cta" onClick={async () => { await connectPayouts(); toast(demoMode ? 'Connected (test mode: real Stripe comes next)' : 'Payouts open soon, together with payments. We’ll email you.'); }}>Connect with Stripe</button>}
         </div>
       </main>
     </>

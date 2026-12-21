@@ -5,6 +5,7 @@ import { demoMode, onAuth, useAuth } from '@/lib/auth';
 import { takeIntent } from '@/lib/auth/gate';
 import { _setChatOwner, addToBag, getMakers, getProduct, toggleFollow, toggleSave } from '@/lib/data';
 import { onSyncProblem } from '@/lib/data/sync';   // also starts the account sync (phase 1)
+import { onDataError } from '@/lib/data';
 import { toast } from './Toast';
 
 const FLAG = 'uplift-join-welcome';
@@ -17,6 +18,7 @@ export default function AuthReturn() {
   const path = usePathname();
   const router = useRouter();
   const busy = useRef(false);
+  useEffect(() => onDataError((message) => toast(message)), []);
   // Supabase accounts switch in data/sync. Demo accounts have no sync service.
   useEffect(() => {
     if (demoMode) return onAuth(s => { if (s.ready) _setChatOwner(s.user?.id ?? null); });

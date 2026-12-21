@@ -11,6 +11,7 @@ import {
   seedRequests, seedReviews, seedStats,
 } from './mock-data';
 import { type Personal, emptyPersonal, emptyPrefs, normPersonal, profileThumbnail } from './personal';
+import * as cat from './catalog';
 
 export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
@@ -42,11 +43,11 @@ function fresh() {
     posts: seedPosts(),
     messages: seedMessages(),
     requests: seedRequests(),
-    applications: seedApplications(),
+    applications: LIVE ? [] : seedApplications(),
     stats: seedStats() as Record<string, MakerStats>,
     hiddenMakers: [] as string[],
-    myMakerId: 'mara' as string | null,
-    payouts: { mara: 'connected' } as Record<string, 'connected' | 'not_connected'>,
+    myMakerId: (LIVE ? null : 'mara') as string | null,
+    payouts: (LIVE ? {} : { mara: 'connected' }) as Record<string, 'connected' | 'not_connected'>,
     readThreads: [] as string[],
     watchedStories: [] as string[],   // makers whose story video this buyer opened full screen (FIXES 13.7)
   };
@@ -182,6 +183,34 @@ export function _applyPersonal(p: Personal) { load(); writePersonal(p); persist(
 export function _onChange(fn: (() => void) | null) { changeHook = fn; }
 export function _setGate(p: Promise<void> | null) { gate = p; }
 export const _live = LIVE;
+
+// ---------- phase 2: catalog from Supabase ----------
+
+const errorListeners = new Set<(message: string) => void>();
+/** UI: told when a change could not be saved (the change was not applied). */
+export function onDataError(fn: (message: string) => void) { errorListeners.add(fn); return () => { errorListeners.delete(fn); }; }
+/** Report and stop: the caller's next steps (a "Saved" toast, a redirect) don't run. */
+function fail(e: unknown, message = 'Couldn’t save. Check your connection and try again.'): never {
+  console.warn('[uplift]', e);
+  // a database limit (text too long, number out of range) is not a connection problem
+  if ((e as { code?: string })?.code === '23514') message = 'Something is too long or out of range. Shorten it and try again.';
+  errorListeners.forEach((f) => f(message));
+  throw e instanceof Error ? e : new Error(String(e));
+}
+/** Signed-in on the live site: changes go to Supabase first. */
+const remote = () => LIVE && !!account;
+
+/** ./sync only. The catalog this visitor may see; a signed-in maker's own studio comes with it. */
+export function _setCatalog(c: cat.Catalog) {
+  load();
+  state.makers = c.makers.map(({ ownerId: _o, payoutsConnected: _p, ...m }) => m);
+  state.products = c.products; state.posts = c.posts; state.reviews = c.reviews;
+  const mine = account ? c.makers.find((m) => m.ownerId === account!.id) : undefined;
+  state.myMakerId = mine?.id ?? null;
+  state.payouts = mine ? { [mine.id]: mine.payoutsConnected ? 'connected' : 'not_connected' } : {};
+  // bag lines for pieces that are gone stay in the account (getBag skips them), so this device and the server never disagree
+  persist(); listeners.forEach((fn) => fn());
+}
 /** Re-render hooks when data changes (lib/useData.ts). */
 export function subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 /** Resets the demo catalog. A signed-in buyer keeps their own data. */
@@ -379,7 +408,7 @@ export async function getReviews(makerId: string): Promise<(Review & { productTi
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   jewelry: 'Jewellery', ceramics: 'Ceramics', crochet: 'Crochet & knit', clothing: 'Clothing',
-  accessories: 'Bags & accessories', home: 'Home', prints: 'Art & prints', other: 'Other',
+  accessories: 'Bags & accessories', home: 'Home', prints: 'Art & prints', leather: 'Leather', wood: 'Wood', other: 'Other',
 };
 export async function getCategories() {
   await ready();
@@ -687,14 +716,87 @@ export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' |
 
 // ---------- maker applications + admin ----------
 
+/** Old long application form (before Studio v2). Demo only; the live site uses submitShop. */
 export async function submitApplication(a: Omit<MakerApplication, 'id' | 'status' | 'createdAt'>): Promise<MakerApplication> {
-  await ready(); const app: MakerApplication = { ...a, id: uid('app'), status: 'pending', createdAt: new Date().toISOString() };
+  await ready();
+  if (LIVE) fail(new Error('use submitShop'), 'Please use the new “Open your shop” steps.');
+  const app: MakerApplication = { ...a, id: uid('app'), status: 'pending', createdAt: new Date().toISOString() };
   state.applications.unshift(app); save(); return clone(app);
 }
-export async function getApplications() { await ready(); return clone(state.applications); }
-/** Approve: creates the maker account (status approved, hidden until Go live) and, in the demo, makes it yours. */
+
+export type { ShopInput } from './catalog';
+/** Studio v2 "Send to Uplift": the shop is made now (hidden, status applied) with its first 3–10 pieces, and goes to review. */
+export async function submitShop(shop: cat.ShopInput): Promise<{ makerId: string }> {
+  await ready();
+  const pieces = shop.pieces.filter((x) => x.title.trim() && x.imageUrl && x.priceCents > 0);
+  if (pieces.length < 3) fail(new Error('3 pieces'), 'Add 3 pieces with a photo, name and price.');
+  if (!shop.makesItself) fail(new Error('makes itself'), 'Uplift is only for pieces you make yourself.');
+  if (LIVE) {
+    if (!account) fail(new Error('signed out'), 'Please sign in first.');
+    let out: { makerId: string; applicationId: string };
+    try { out = await cat.submitShopRemote({ ...shop, pieces }); } catch (e) {
+      const code = (e as { code?: string })?.code;
+      fail(e, code === '23505' ? 'You already have a shop. Open Studio to finish it.' : code === '22023' ? 'Something is missing: photo, name, city, what you make, a few words and 3 pieces.' : 'Couldn’t send it. Check your connection and try again.');
+    }
+    // load the new shop (hidden from everyone else) into this session
+    try { const c = await cat.fetchCatalog(account!.id); _setCatalog(c); } catch { /* next refresh brings it */ }
+    return { makerId: out!.makerId };
+  }
+  // demo: same result, in this browser
+  const first = shop.name.trim() || 'Maker';
+  const slugBase = first.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '') || 'maker';
+  let slug = slugBase; let i = 2; while (state.makers.some((m) => m.slug === slug)) slug = `${slugBase}${i++}`;
+  const now = new Date().toISOString();
+  const maker: Maker = {
+    id: slug, slug, name: first, studio: shop.shopName.trim(), city: shop.city.trim(), country: 'LT', categories: shop.categories, pronouns: 'they',
+    tagline: '', bio: shop.about.trim(), portraitUrl: shop.portraitUrl, coverUrl: shop.portraitUrl, link: shop.link?.trim() || undefined,
+    status: 'applied', followers: 0, shipsInDays: [2, 3], customRequestsOpen: true, collage: [], slideOrder: ['work', 'meet', 'process', 'piece'], lastActiveAt: now,
+  };
+  state.makers.push(maker);
+  pieces.forEach((x, k) => state.products.unshift({
+    id: uid('p'), makerId: slug, title: x.title.trim(), description: '', priceCents: Math.round(x.priceCents), currency: 'EUR', images: [x.imageUrl],
+    category: shop.categories[0] ?? 'other', materials: [], madeToOrder: false, stock: 1, madeCount: 1, shipsWithinDays: 3, shippingCents: 490,
+    status: 'live', createdAt: new Date(Date.now() - k).toISOString(), oneOfAKind: true, sold: false,
+  }));
+  state.applications.unshift({ id: uid('app'), name: first, email: state.me.email, city: maker.city, country: '', link: maker.link, categories: shop.categories,
+    photos: pieces.map((x) => x.imageUrl), about: maker.bio, makesItself: true, status: 'pending', createdAt: now, makerId: slug });
+  state.myMakerId = slug; state.payouts[slug] = 'not_connected';
+  save(); return { makerId: slug };
+}
+
+export async function getApplications() {
+  await ready();
+  if (LIVE) {
+    if (!account) return [];
+    try { state.applications = await cat.fetchApplications(); } catch (e) { console.warn('[uplift]', e); }
+  }
+  return clone(state.applications);
+}
+/** Admin review: the whole shop as it was sent (hidden makers and their pieces are visible to admins only). */
+export async function getShopForReview(makerId: string): Promise<{ maker: Maker; products: Product[] } | null> {
+  await ready(); const m = makerOf(makerId); if (!m) return null;
+  return clone({ maker: m, products: state.products.filter((p) => p.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
+}
+/** /admin is for admins only (profiles.role; the database checks it again on every approve). Demo: always. */
+export async function amIAdmin(): Promise<boolean> {
+  await ready();
+  if (!LIVE) return true;
+  if (!account) return false;
+  try { return await cat.fetchIsAdmin(account.id); } catch { return false; }
+}
+/** Approve: the shop becomes approved (still hidden until Go live). The live site emails the maker (server). */
 export async function approveApplication(id: string) {
-  await ready(); const a = state.applications.find((x) => x.id === id); if (!a || a.status !== 'pending') return;
+  await ready();
+  if (LIVE) {
+    try { await cat.approveRemote(id); } catch (e) { fail(e, 'Couldn’t approve. Are you signed in as an admin?'); }
+    const a = state.applications.find((x) => x.id === id); if (a) a.status = 'approved';
+    const m = a?.makerId ? makerOf(a.makerId) : undefined; if (m && m.status === 'applied') m.status = 'approved';
+    save(); return;
+  }
+  const a = state.applications.find((x) => x.id === id); if (!a || a.status !== 'pending') return;
+  const shop = a.makerId ? makerOf(a.makerId) : undefined;
+  if (shop) { if (shop.status === 'applied') shop.status = 'approved'; a.status = 'approved'; save(); return; }
+  // an application from before Studio v2 (demo seed): make the shop now and, in the demo, make it yours
   const slugBase = a.name.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') || 'maker';
   let slug = slugBase; let i = 2; while (state.makers.some((m) => m.slug === slug)) slug = `${slugBase}${i++}`;
   const maker: Maker = {
@@ -708,32 +810,51 @@ export async function approveApplication(id: string) {
   save();
 }
 export async function rejectApplication(id: string) {
-  await ready(); const a = state.applications.find((x) => x.id === id); if (a && a.status === 'pending') { a.status = 'rejected'; save(); }
+  await ready();
+  if (LIVE) {
+    try { await cat.rejectRemote(id); } catch (e) { fail(e, 'Couldn’t reject. Are you signed in as an admin?'); }
+  }
+  const a = state.applications.find((x) => x.id === id); if (!a || a.status !== 'pending') { save(); return; }
+  a.status = 'rejected';
+  const m = a.makerId ? makerOf(a.makerId) : undefined; if (m && m.status === 'applied') m.status = 'rejected';
+  save();
 }
 
 // ---------- studio (maker side) ----------
 
 export async function getMyMaker(): Promise<Maker | null> { await ready(); const m = state.myMakerId && makerOf(state.myMakerId); return m ? clone(viewMaker(m)) : null; }
-export async function switchToDemoMaker() { await ready(); state.myMakerId = 'mara'; save(); }
+export async function switchToDemoMaker() { await ready(); if (LIVE) return; state.myMakerId = 'mara'; save(); }
 export async function updateMyMaker(patch: Partial<Maker>) {
   await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return;
-  const { id: _i, slug: _s, status: _st, ...rest } = patch;
-  Object.assign(m, rest); m.lastActiveAt = new Date().toISOString(); save();
+  const { id: _i, slug: _s, status: _st, followers: _f, liveAt: _l, isFollowing: _if, rating: _r, storyWatched: _sw, ...rest } = patch;
+  const next = { ...rest, lastActiveAt: new Date().toISOString() };
+  if (remote()) { try { await cat.saveMaker(m.id, next); } catch (e) { fail(e); } }
+  Object.assign(m, next); save();
 }
-/** Steps to Go live: profile, 3 pieces, payouts (video optional). */
+/** Studio v2 checklist (screens 06 While we look, 07 You're in). Go live needs: approved, payouts, photo + name + bio, 3 live pieces. */
 export async function getChecklist() {
   await ready(); const m = state.myMakerId ? makerOf(state.myMakerId) : undefined; if (!m) return null;
-  const pieces = state.products.filter((p) => p.makerId === m.id && p.status === 'live').length;
+  const pieces = state.products.filter((p) => p.makerId === m.id && p.status === 'live' && !p.privateFor).length;
   const steps = {
-    profile: !!(m.tagline && m.portraitUrl && m.collage.length === 3),
-    pieces: pieces >= 3,
-    payouts: state.payouts[m.id] === 'connected',
+    shop: !!(m.portraitUrl && m.name && m.bio && pieces >= 3),
     video: !!m.video,
+    morePieces: pieces >= 6,
+    extras: !!(m.giftWrap?.enabled || m.freeShippingFromCents != null),
+    payouts: state.payouts[m.id] === 'connected',
   };
-  return { steps, pieces, done: Object.values(steps).filter(Boolean).length, canGoLive: steps.profile && steps.pieces, status: m.status };
+  // "Your shop 40%" while we look: shop 40, video 15, more pieces 15, extras 10, payouts 20
+  const percent = (steps.shop ? 40 : 0) + (steps.video ? 15 : 0) + (steps.morePieces ? 15 : 0) + (steps.extras ? 10 : 0) + (steps.payouts ? 20 : 0);
+  // "Before you go live · 2 of 4": shop, video, payouts, more pieces
+  const done = [steps.shop, steps.video, steps.payouts, steps.morePieces].filter(Boolean).length;
+  return { status: m.status, steps, pieces, percent, done, canGoLive: m.status === 'approved' && steps.shop && steps.payouts };
 }
 export async function goLive(): Promise<boolean> {
   const c = await getChecklist(); if (!c?.canGoLive) return false;
+  if (remote()) {
+    let ok = false;
+    try { ok = await cat.goLiveRemote(); } catch (e) { fail(e); }
+    if (!ok) return false;   // the database checks the same steps again
+  }
   const m = makerOf(state.myMakerId!)!; m.status = 'live'; m.liveAt = new Date().toISOString(); save(); return true;
 }
 export async function getStudioProducts(): Promise<Product[]> {
@@ -744,7 +865,9 @@ export async function getMyProduct(id: string): Promise<Product | null> {
 }
 export async function upsertProduct(p: Partial<Product>): Promise<Product> {
   await ready();
+  if (!state.myMakerId) fail(new Error('no studio'), 'Open your studio first.');
   const existing = p.id ? productOf(p.id) : undefined;
+  if (existing && existing.makerId !== state.myMakerId) fail(new Error('not yours'), 'This piece isn’t in your studio.');
   const base: Product = existing ?? {
     id: uid('p'), makerId: state.myMakerId!, title: 'Untitled piece', description: '', priceCents: 0, currency: 'EUR', images: [],
     category: 'other', materials: [], madeToOrder: false, stock: 1, madeCount: 1, shipsWithinDays: 3, shippingCents: 490,
@@ -760,12 +883,15 @@ export async function upsertProduct(p: Partial<Product>): Promise<Product> {
   if (next.makerSticker === 'one_of_one' && !next.oneOfAKind) next.makerSticker = undefined;   // "1 of 1" only when quantity is 1
   if (next.makerSticker !== 'small_batch') next.batchSize = undefined;
   if (next.makerSticker !== 'made_in_collab') next.collabMakerId = undefined;
-  if (existing) Object.assign(existing, next); else state.products.unshift(next);
   if (!existing && next.status === 'live') next.createdAt = new Date().toISOString();
+  if (remote()) { try { await cat.saveProduct(next, !existing); } catch (e) { fail(e); } }
+  if (existing) Object.assign(existing, next); else state.products.unshift(next);
   save(); return clone(view(next));
 }
 export async function deleteProduct(id: string) {
-  await ready(); state.products = state.products.filter((p) => !(p.id === id && p.makerId === state.myMakerId));
+  await ready();
+  if (remote() && productOf(id)?.makerId === state.myMakerId) { try { await cat.removeProduct(id); } catch (e) { fail(e, 'Couldn’t delete it. Check your connection and try again.'); } }
+  state.products = state.products.filter((p) => !(p.id === id && p.makerId === state.myMakerId));
   state.bag = state.bag.filter((l) => l.productId !== id); save();
 }
 export async function getStudioOrders(): Promise<Order[]> {
@@ -798,8 +924,12 @@ export async function getMostLoved(): Promise<Product[]> {
 export async function createPost(p: { kind: PostKind; caption: string; imageUrl?: string; seconds?: number; productIds: string[]; showAsStory?: boolean }) {
   await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return null;
   const post: Post = { ...p, id: uid('post'), makerId: m.id, createdAt: new Date().toISOString() };
+  const video = p.kind === 'video' && p.showAsStory && p.imageUrl ? { posterUrl: p.imageUrl, caption: p.caption, seconds: p.seconds ?? 30, hasCaptions: true } : undefined;
+  if (remote()) {
+    try { await cat.savePost(post); if (video) await cat.saveMaker(m.id, { video }); } catch (e) { fail(e, 'Couldn’t post it. Check your connection and try again.'); }
+  }
   state.posts.unshift(post);
-  if (p.kind === 'video' && p.showAsStory && p.imageUrl) m.video = { posterUrl: p.imageUrl, caption: p.caption, seconds: p.seconds ?? 30, hasCaptions: true };
+  if (video) m.video = video;
   save(); return clone(post);
 }
 export async function getStudioRequests() { await ready(); return clone(state.requests.filter((r) => r.makerId === state.myMakerId)); }
@@ -850,15 +980,22 @@ export async function declineRequest(requestId: string) {
 export async function getStudioReviews() { await ready(); return clone(state.reviews.filter((r) => r.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => ({ ...r, productTitle: productOf(r.productId)?.title ?? '' }))); }
 export async function replyToReview(reviewId: string, text: string) {
   await ready(); const r = state.reviews.find((x) => x.id === reviewId && x.makerId === state.myMakerId); if (!r) return;
-  r.reply = text.trim() || undefined; save();
+  const reply = text.trim().slice(0, 2000) || undefined;
+  if (remote()) { try { await cat.saveReviewReply(reviewId, reply); } catch (e) { fail(e); } }
+  r.reply = reply; save();
 }
 export async function getPayouts() { await ready(); return state.myMakerId ? (state.payouts[state.myMakerId] ?? 'not_connected') : 'not_connected'; }
-/** Test mode until Stripe Connect is set up: marks payouts as connected. */
-export async function connectPayouts() { await ready(); if (state.myMakerId) { state.payouts[state.myMakerId] = 'connected'; save(); } }
+/** Test mode until Stripe Connect is set up (phase 4). Live site: payouts can't be faked, nothing changes. */
+export async function connectPayouts() { await ready(); if (LIVE) return; if (state.myMakerId) { state.payouts[state.myMakerId] = 'connected'; save(); } }
 
-/** Images: in the demo a resized data URL. Real version uploads to Supabase Storage. */
+/** Images: live site → Supabase Storage (own folder, 1600 px JPEG). Demo → a resized data URL. */
 export async function uploadImage(file: File): Promise<string> {
   if (typeof window === 'undefined') return '';
+  if (LIVE) {
+    await ready();
+    if (!account) fail(new Error('signed out'), 'Please sign in to add photos.');
+    try { return await cat.uploadPhoto(file, account!.id); } catch (e) { fail(e, 'Couldn’t upload the photo. Try a JPG or PNG under 15 MB.'); }
+  }
   const url = URL.createObjectURL(file);
   try {
     const im = new Image(); im.src = url; await im.decode();

@@ -58,7 +58,7 @@ export default function Post() {
         </div>
         {kind === 'video' ? <span className={`m ${s.note}`}>In this test version a video is shown by its cover photo. Real video upload comes with storage.</span> : null}
         <div className="g u-card u-stack">
-          <label className="fld"><span className="lbl">{kind === 'in_progress' ? 'What are you making?' : 'Caption'}</span><textarea className="inp" rows={2} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={kind === 'in_progress' ? 'Pouring six new candle cups this week.' : 'Glazing day. Two coats, then into the kiln on Thursday.'} /></label>
+          <label className="fld"><span className="lbl">{kind === 'in_progress' ? 'What are you making?' : 'Caption'}</span><textarea className="inp" rows={2} maxLength={2000} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={kind === 'in_progress' ? 'Pouring six new candle cups this week.' : 'Glazing day. Two coats, then into the kiln on Thursday.'} /></label>
           <div className="fld">
             <span className="lbl">{kind === 'in_progress' ? 'Which piece?' : kind === 'video' ? 'Pieces in this video' : 'Pieces in this post'}</span>
             <span className="m t-meta">{kind === 'in_progress' ? 'It gets an “In progress” sticker for 30 days.' : 'Buyers can tap to see them'}</span>
