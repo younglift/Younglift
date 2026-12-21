@@ -4,8 +4,9 @@ Marketplace for handmade makers (jewellery, ceramics, crochet and more). Two fou
 
 ## Current state (updated 2026-11-24)
 - The app is built on design 07: buyer and maker journeys, phone and desktop (breakpoint 820px). Screens spec: `docs/design/screens/`, handoff: `docs/design/HANDOFF-07.md`. `prototype/` is history only.
-- UI gets data only from `@/lib/data`. Today it is a mock backend in `lib/data/mock.ts` that already follows the real rules (15-minute holds on one-of-a-kind pieces, stickers computed from data, one order per maker, applications → approve, reviews only after delivery, private listings after custom requests). State lives in the browser's localStorage. Supabase replaces it later with the same function signatures. Types: `lib/types.ts`.
-- Not connected yet: sign-in, Supabase, Stripe, emails. `/admin` (application review) is open until sign-in exists.
+- UI gets data only from `@/lib/data`. `lib/data/mock.ts` is the rules engine (15-minute holds on one-of-a-kind pieces, stickers computed from data, one order per maker, reviews only after delivery, private listings after custom requests). Types: `lib/types.ts`.
+- Live in Supabase (2026-12-21): sign-in (email code, Google), the signed-in buyer's own data (follows, saves, boards, bag, taste, prefs, profile photo; `lib/data/sync.ts`), and the catalog, Studio and shop applications (Studio v2: shop created hidden at application, admin approves, Go live needs payouts; `lib/data/catalog.ts`, migrations `supabase/migrations/0001`–`0008`). Without Supabase env vars everything runs as the browser-only demo.
+- Not connected yet: messages (browser only, per account), orders and holds (mock), Stripe (payouts, so new makers can't Go live yet). Emails need `RESEND_API_KEY` in Vercel. `/admin` is only for info@makerslift.com.
 - Routes: buyer `/`, `/welcome`, `/explore`, `/p/[id]`, `/m/[slug]`, `/m/[slug]/request`, `/saved`, `/following`, `/messages`, `/bag`, `/checkout`, `/account`; maker `/sell`, `/sell/apply`, `/studio/*`; admin `/admin`.
 - Shared UI: `app/u.css` (classes `.g .gs .cta .sec .ic .chip .tg .inp …` on `--u-*` tokens) and `components/u/`.
 
