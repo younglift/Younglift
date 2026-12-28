@@ -19,7 +19,7 @@ import { StoryAvatar } from '@/components/u/Story';
 const SORTS = [['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']] as const;
 
 /** 05 Category or search results: sub-type chips, Filter (sheet on phone, side panel on desktop), Sort. */
-export default function Results({ title, category, q }: { title: string; category?: Category; q?: string }) {
+export default function Results({ title, category, q, fallback }: { title: string; category?: Category; q?: string; fallback?: React.ReactNode }) {
   const router = useRouter();
   const [res] = useData(() => search(q ?? '', { category }), [q, category]);
   const [makers] = useData(getMakers);
@@ -71,7 +71,7 @@ export default function Results({ title, category, q }: { title: string; categor
                 <span className="m">Try fewer filters or another word.</span>
                 {n ? <button type="button" className="sec gs" onClick={() => setF(EMPTY)}>Clear filters</button> : <Link href="/explore" className="sec gs">All categories</Link>}
               </div>
-            )) : null}
+            )) : fallback ?? null}
           </div>
         </div>
       </main>

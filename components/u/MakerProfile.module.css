@@ -6,6 +6,7 @@
 .who{display:flex;align-items:center;gap:12px}
 .who img{width:60px;height:60px;border:2px solid var(--u-ink)}
 .who :global(.hand){display:block;font-size:24px;line-height:1.3}
+.h1{margin:0}   /* the maker's own page: her name is the page heading (site audit) */
 .meta{font-size:12px}
 .bio{margin:12px 0 0;font-size:14px;line-height:1.5}
 .acts{display:flex;gap:8px;margin-top:14px}

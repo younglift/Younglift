@@ -21,9 +21,9 @@ export function makerInfo(m: Maker) {
 }
 
 type Tab = 'works' | 'journal' | 'reviews';
-type Props = { maker: Maker; products: Product[]; onStory?: () => void; next?: { maker: Maker; go: () => void }; desktop?: boolean; initialTab?: Tab };
+type Props = { maker: Maker; products: Product[]; onStory?: () => void; next?: { maker: Maker; go: () => void }; desktop?: boolean; initialTab?: Tab; asH1?: boolean };
 /** The maker's full profile: Works · Journal · Reviews (Discover step 3, and /m/[slug]). */
-export default function MakerProfile({ maker: m, products, onStory, next, desktop, initialTab = 'works' }: Props) {
+export default function MakerProfile({ maker: m, products, onStory, next, desktop, initialTab = 'works', asH1 }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [filter, setFilter] = useState<'all' | 'ready' | 'order' | 'sold'>('all');
   const [posts] = useData(() => getPosts(m.id), [m.id]);
@@ -35,7 +35,7 @@ export default function MakerProfile({ maker: m, products, onStory, next, deskto
     <div className={`g ${s.card}`}>
       <div className={s.who}>
         <Img small src={m.portraitUrl} alt="" className="u-avatar" />
-        <span className="grow minw0"><span className="hand">{m.name}</span><span className={`m ${s.meta}`}>{makerMeta(m, true)}{m.isDemo ? '' : ` · ${m.followers} followers`}</span></span>
+        <span className="grow minw0">{asH1 ? <h1 className={`hand ${s.h1}`}>{m.name}</h1> : <span className="hand">{m.name}</span>}<span className={`m ${s.meta}`}>{makerMeta(m, true)}{m.isDemo ? '' : ` · ${m.followers} followers`}</span></span>
       </div>
       <p className={s.bio}>{m.bio}</p>
       <div className={s.acts}>
