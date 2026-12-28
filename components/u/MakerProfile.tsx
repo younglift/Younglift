@@ -11,7 +11,7 @@ import Img from '@/components/u/Img';
 
 export function makerMeta(m: Maker, withCount = false) {
   const r = m.rating ? ` · ★ ${m.rating.avg.toFixed(1)}${withCount ? ` (${m.rating.count})` : ''}` : '';
-  return `${m.city} · ${CATEGORY_LABEL[m.categories[0]]}${r}`;
+  return `${m.isDemo ? 'Example shop · ' : ''}${m.city} · ${CATEGORY_LABEL[m.categories[0]]}${r}`;
 }
 export function makerInfo(m: Maker) {
   const parts = [`Ships in ${m.shipsInDays[0]}–${m.shipsInDays[1]} days`];
@@ -35,7 +35,7 @@ export default function MakerProfile({ maker: m, products, onStory, next, deskto
     <div className={`g ${s.card}`}>
       <div className={s.who}>
         <Img small src={m.portraitUrl} alt="" className="u-avatar" />
-        <span className="grow minw0"><span className="hand">{m.name}</span><span className={`m ${s.meta}`}>{makerMeta(m, true)} · {m.followers} followers</span></span>
+        <span className="grow minw0"><span className="hand">{m.name}</span><span className={`m ${s.meta}`}>{makerMeta(m, true)}{m.isDemo ? '' : ` · ${m.followers} followers`}</span></span>
       </div>
       <p className={s.bio}>{m.bio}</p>
       <div className={s.acts}>

@@ -97,7 +97,7 @@ export default function ProductPage() {
           )}
           <Link href={`/m/${m.slug}`} className={`gs ${s.maker}`}>
             <Img small src={m.portraitUrl} alt="" className="u-avatar" />
-            <span className="grow minw0"><span className="hand">{m.name}</span><span className="m t-meta">{m.city}{m.rating ? ` · ★ ${m.rating.avg.toFixed(1)}` : ''}{r ? ` · ${r.replace(`${m.name} u`, 'u')}` : ''}</span></span>
+            <span className="grow minw0"><span className="hand">{m.name}</span><span className="m t-meta">{m.isDemo ? 'Example shop · ' : ''}{m.city}{m.rating ? ` · ★ ${m.rating.avg.toFixed(1)}` : ''}{r ? ` · ${r.replace(`${m.name} u`, 'u')}` : ''}</span></span>
             <span className="m">›</span>
           </Link>
           {!p.sold ? (

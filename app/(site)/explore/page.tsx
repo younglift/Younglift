@@ -39,7 +39,7 @@ function Explore() {
           ))}
         </nav>
         <div className="u-stack gap-8">
-          <span className="lbl m">Popular searches</span>
+          <span className="lbl m">Try searching for</span>
           <div className={s.pop}>{POPULAR.map((p) => <Link key={p} href={`/explore?q=${encodeURIComponent(p)}`} className="gs">{p}</Link>)}</div>
         </div>
       </main>

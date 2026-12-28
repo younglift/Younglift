@@ -338,7 +338,7 @@ function Shop({ item, active, onPick }: { item: ForYouPiece; active: boolean; on
             <div className="grow minw0">
               <span className={`hand ${s.name22}`}>{m.name}</span>
               <span className={s.meta12}>{m.city} · {CATEGORY_LABEL[m.categories[0]]}</span>
-              <span className={s.rate}>{m.rating ? <><Icon name="star" size={12} filled /> {m.rating.avg.toFixed(1)} · {m.rating.count} {m.rating.count === 1 ? 'review' : 'reviews'}</> : 'No reviews yet'}</span>
+              <span className={s.rate}>{m.rating ? <><Icon name="star" size={12} filled /> {m.rating.avg.toFixed(1)} · {m.rating.count} {m.rating.count === 1 ? 'review' : 'reviews'}</> : m.isDemo ? 'Example shop' : 'No reviews yet'}</span>
             </div>
             <Link href={`/messages/${m.slug}`} className={`ic gs ${s.msg}`} aria-label={`Message ${m.name}`}><Icon name="message" size={18} /></Link>
             <FollowButton m={m} className={`cta ${s.followCta}`} />

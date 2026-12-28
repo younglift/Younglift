@@ -37,6 +37,8 @@ export type Maker = {
   isFollowing?: boolean
   storyWatched?: boolean     // this buyer has watched her video full screen once (FIXES 13.7, data layer `watchedStories`)
   rating?: { avg: number; count: number }   // computed from reviews
+  /** A seeded example shop (site audit 2026-12-23): labelled "Example shop", no rating, reviews or follower count, kept out of search. */
+  isDemo?: boolean
 }
 
 /** Sticker the maker picks for one piece (max 1). */
