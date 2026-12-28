@@ -35,7 +35,7 @@ export default function Results({ title, category, q, fallback }: { title: strin
   const list = applyFilters(base, f, countryOf).sort((a, b) => (sort === 'low' ? a.priceCents - b.priceCents : sort === 'high' ? b.priceCents - a.priceCents : Number(a.sold) - Number(b.sold) || b.createdAt.localeCompare(a.createdAt)));
   const n = activeCount(f);
   const foundMakers: Maker[] = res?.makers ?? [];
-  const summary = [plural(list.length, 'piece'), ...f.materials].join(' · ');
+  const summary = res ? [plural(list.length, 'piece'), ...f.materials].join(' · ') : '';   // no "0 pieces" while loading
 
   return (
     <>
