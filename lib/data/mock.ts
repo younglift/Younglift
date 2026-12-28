@@ -17,7 +17,8 @@ export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
 const DAY = 864e5;
 const KEY = 'uplift-demo-v3';
-/** Supabase is configured (Vercel). Then a signed-out visitor has no follows/saves/boards/bag (the gate asks to sign in first),
+/** Supabase is configured (Vercel). Then a signed-out visitor keeps saves, boards and bag in this browser only (site audit
+    2026-12-23: fill a bag before signing up; they move into the account on sign-in), follows need an account,
     and a signed-in buyer's own data comes from Supabase through ./sync. Without it (local dev, QA) this is the full demo. */
 const LIVE = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
@@ -50,6 +51,7 @@ function fresh() {
     myMakerId: (LIVE ? null : 'mara') as string | null,
     payouts: (LIVE ? {} : { mara: 'connected' }) as Record<string, 'connected' | 'not_connected'>,
     readThreads: [] as string[],
+    anonCart: true,   // this browser's saves/boards/bag are its visitor's own (see load)
     watchedStories: [] as string[],   // makers whose story video this buyer opened full screen (FIXES 13.7)
   };
 }
@@ -69,7 +71,8 @@ function load() {
       const seed = new Map(seedProducts().map((p) => [p.id, p.hero]));
       state.products = state.products.map((p) => (p.hero || !seed.get(p.id) ? p : { ...p, hero: seed.get(p.id) }));
       // Live site: a signed-out browser holds no one's follows/saves/boards/bag (older versions stored demo ones here).
-      if (LIVE) { const f = fresh(); state.follows = f.follows; state.saves = f.saves; state.boards = f.boards; state.bag = []; state.holds = state.holds.filter((h) => h.cartId !== MY_CART); state.me = { ...f.me, taste: state.me.taste, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen };
+      // Saves, boards and bag stored by versions before 2026-12-28 were demo data: cleared once (anonCart marks it).
+      if (LIVE) { const f = fresh(); const stored = JSON.parse(raw) as { anonCart?: boolean }; state.follows = f.follows; if (!stored.anonCart) { state.saves = f.saves; state.boards = f.boards; state.bag = []; state.holds = state.holds.filter((h) => h.cartId !== MY_CART); } state.me = { ...f.me, taste: state.me.taste, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen };
         // ...and no demo hold, orders, chats or requests saved by older versions (site audit 2026-12-23).
         const ids = (xs: { id: string }[]) => new Set(xs.map((x) => x.id));
         const sm = ids(seedMessages()), so = ids(seedOrders()), sr = ids(seedRequests());
@@ -184,6 +187,13 @@ export function _setAccount(a: Account | null, personal?: Personal) {
     if (personal) writePersonal(personal);
   }
   persist(); listeners.forEach((fn) => fn());
+}
+/** ./sync only. After the signed-out saves, boards and bag moved into the account, the browser's copy is emptied
+    (so signing out doesn't show them twice, and they don't move again). */
+export function _clearAnonCart() {
+  if (!anon) return;
+  anon = { ...anon, personal: { ...anon.personal, saves: [], boards: [], bag: [] } };
+  persist();
 }
 /** ./sync only. The anonymous browser's data (taste picked before signing up is carried into a new account). */
 export function _anonPersonal(): Personal { load(); return anon ? clone(anon.personal) : readPersonal(); }

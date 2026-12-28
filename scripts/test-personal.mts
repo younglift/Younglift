@@ -2,7 +2,7 @@
 // Run: node --experimental-strip-types --test scripts/test-personal.mts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyPersonal, isBlank, lineKey, merge3, normPersonal, normVariant, plan, planIsEmpty, type Personal } from '../lib/data/personal.ts';
+import { addAnonCart, emptyPersonal, isBlank, lineKey, merge3, normPersonal, normVariant, plan, planIsEmpty, type Personal } from '../lib/data/personal.ts';
 
 const P = (x: Partial<Personal>): Personal => normPersonal({ ...emptyPersonal(), ...x });
 const T = 1_800_000_000_000;
@@ -158,4 +158,15 @@ test('profile photo is optional, bounded and merged separately from other settin
   for (const bad of [undefined, 'https://example.com/image.jpg', 'data:image/svg+xml,test', photo + 'A'.repeat(10000)]) {
     assert.equal(normPersonal({ prefs: { profilePhoto: bad } }).prefs.profilePhoto, '');
   }
+});
+
+test('addAnonCart: signed-out saves, boards and bag join the account without duplicates', () => {
+  const account = P({ saves: ['a', 'b'], bag: [{ productId: 'x', qty: 1 }], boards: [{ id: 'b1', name: 'Gifts', productIds: ['a'] }] });
+  const anon = P({ saves: ['c', 'a'], bag: [{ productId: 'x', qty: 3 }, { productId: 'y', qty: 1, variant: { Size: 'M' } }],
+    boards: [{ id: 'z9', name: 'gifts ', productIds: ['c', 'a'] }, { id: 'z8', name: 'Rings', productIds: ['r'] }] });
+  const m = addAnonCart(account, anon);
+  assert.deepEqual(m.saves, ['c', 'a', 'b']);
+  assert.deepEqual(m.bag, [{ productId: 'x', qty: 1, variant: undefined }, { productId: 'y', qty: 1, variant: { Size: 'M' } }]);
+  assert.deepEqual(m.boards, [{ id: 'b1', name: 'Gifts', productIds: ['c', 'a'] }, { id: 'z8', name: 'Rings', productIds: ['r'] }]);
+  assert.deepEqual(addAnonCart(account, P({})), account);
 });

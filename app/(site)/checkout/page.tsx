@@ -67,7 +67,7 @@ function Checkout() {
     <>
       <Wash src={q.rows[0].lines[0].product.images[0]} />
       <main className="u-page narrow has-bar">
-        <div className="u-head"><BackButton href="/bag" /><span><h1 className="hand">Checkout</h1><span className="m sub">No account needed</span></span></div>
+        <div className="u-head"><BackButton href="/bag" /><span><h1 className="hand">Checkout</h1></span></div>
         {hold?.endsAt && new Date(hold.endsAt).getTime() > now ? (
           <div className="gs u-card flex ai-center gap-12" role="status">
             <span className="t-small">{hold.count === 1 ? 'Your piece is held for ' : `Your ${hold.count} pieces are held for `}<b className="num">{mmss(new Date(hold.endsAt).getTime() - now)}</b></span>
