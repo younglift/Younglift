@@ -3,7 +3,7 @@
 // Keep these texts true to what the app really does (see docs/ai/AUTH.md). Change them when we add
 // payments (Stripe), shipping addresses, analytics or anything else that collects data.
 
-export const LEGAL_UPDATED = { en: '7 December 2026', lt: '2026 m. gruodžio 7 d.' };
+export const LEGAL_UPDATED = { en: '28 December 2026', lt: '2026 m. gruodžio 28 d.' };
 export const OPERATOR = {
   name: 'Justinas Zaščižinskas',
   ivNumber: '1509766', // individualios veiklos pažymos nr.; the line is hidden while empty
@@ -30,7 +30,9 @@ export function privacy(l: Lang): { title: string; lead: string; sections: Secti
         'Vardą, jei jį nurodai, ir ar nori gauti žinią apie naujus kūrinius.',
         'Iš Google: vardą, el. paštą ir profilio nuotrauką. Slaptažodžio negauname.',
         'Techninius duomenis: IP adresą, naršyklės tipą ir prisijungimo laiką. Jų reikia saugumui ir klaidoms taisyti.',
-        'Ką išsaugai, ką seki ir kas yra krepšelyje. Kol kas šie duomenys laikomi tik tavo naršyklėje.',
+        'Kai esi prisijungęs: ką išsaugai ir seki, lentas, krepšelį, pomėgius, nustatymus, profilio nuotrauką ir pristatymo adresą, jei jį įvedi. Šie duomenys saugomi tavo paskyroje, kad matytum juos visuose įrenginiuose.',
+        'Jei atidarai parduotuvę: parduotuvės pavadinimą, miestą, aprašymą, nuorodą, nuotraukas ir kūrinius, kuriuos įkeli.',
+        'Žinutes kūrėjams kol kas laikome tik tavo naršyklėje.',
       ]] },
       { h: 'Kam naudojame', p: [[
         'Kad galėtum prisijungti ir naudotis paskyra (sutarties vykdymas).',
@@ -38,9 +40,9 @@ export function privacy(l: Lang): { title: string; lead: string; sections: Secti
         'Žinioms apie naujus kūrinius, tik jei pats tai pažymėjai (sutikimas, kurį gali bet kada atšaukti).',
         'Saugumui ir piktnaudžiavimo prevencijai (teisėtas interesas).',
       ]] },
-      { h: 'Slapukai ir naršyklės atmintis', p: ['Naudojame tik būtinus slapukus, kurie palaiko tavo prisijungimą, ir naršyklės atmintį (localStorage) išsaugotiems kūriniams ir krepšeliui. Analitikos ir reklamos slapukų nenaudojame, todėl sutikimo lango nerodome.'] },
+      { h: 'Slapukai ir naršyklės atmintis', p: ['Naudojame tik būtinus slapukus, kurie palaiko tavo prisijungimą, ir naršyklės atmintį (localStorage): kol nesi prisijungęs, joje laikomi išsaugoti kūriniai ir krepšelis, o žinutės laikomos joje visada. Analitikos ir reklamos slapukų nenaudojame, todėl sutikimo lango nerodome.'] },
       { h: 'Kas padeda mums tvarkyti duomenis', p: ['Duomenis tvarko tik paslaugų teikėjai, be kurių svetainė neveiktų. Su kiekvienu iš jų sudarytos duomenų tvarkymo sutartys:', [
-        'Supabase – paskyros ir prisijungimas.',
+        'Supabase – paskyros, prisijungimas, paskyros duomenys ir parduotuvių nuotraukos.',
         'Vercel – svetainės talpinimas.',
         'Resend – el. laiškų siuntimas.',
         'Google – prisijungimas per Google, jei jį pasirenki.',
@@ -61,7 +63,9 @@ export function privacy(l: Lang): { title: string; lead: string; sections: Secti
         'Your first name if you give it, and whether you want to hear about new pieces.',
         'From Google: your name, email and profile picture. We never get your password.',
         'Technical data: IP address, browser type and sign-in time, for security and fixing errors.',
-        'What you save, follow and put in your bag. For now this stays only in your browser.',
+        'When you are signed in: what you save and follow, your boards, bag, taste, settings, profile picture and delivery address if you enter one. This is kept in your account so you see it on every device.',
+        'If you open a shop: its name, city, description, link, photos and the pieces you upload.',
+        'Messages to makers stay only in your browser for now.',
       ]] },
       { h: 'Why we use it', p: [[
         'To let you sign in and use your account (performing our contract with you).',
@@ -69,9 +73,9 @@ export function privacy(l: Lang): { title: string; lead: string; sections: Secti
         'To tell you about new pieces, only if you ticked that box (consent, which you can withdraw any time).',
         'To keep Uplift safe and prevent abuse (legitimate interest).',
       ]] },
-      { h: 'Cookies and browser storage', p: ['We use only essential cookies that keep you signed in, and browser storage (localStorage) for your saved pieces and bag. No analytics or advertising cookies, so there is no consent banner.'] },
+      { h: 'Cookies and browser storage', p: ['We use only essential cookies that keep you signed in, and browser storage (localStorage): it holds your saved pieces and bag while you are signed out, and your messages. No analytics or advertising cookies, so there is no consent banner.'] },
       { h: 'Who helps us', p: ['Only providers the site can’t work without handle your data, each under a data processing agreement:', [
-        'Supabase – accounts and sign-in.',
+        'Supabase – accounts, sign-in, account data and shop photos.',
         'Vercel – hosting the website.',
         'Resend – sending emails.',
         'Google – signing in with Google, if you choose it.',
@@ -145,6 +149,42 @@ export function terms(l: Lang): { title: string; lead: string; sections: Section
       { h: 'Liability', p: ['We work hard to keep Uplift running well, but we can’t promise it will always work without errors. We’re not responsible for deals between makers and buyers, except where the law says otherwise. Nothing here limits your rights as a consumer.'] },
       { h: 'Disputes', p: [`First write to us at ${OPERATOR.email}. If we can’t sort it out, consumers can turn to the Lithuanian State Consumer Rights Protection Authority (vvtat.lt). Lithuanian law applies.`] },
       { h: 'Changes', p: ['We may change these terms. We’ll tell you about important changes in advance.'] },
+    ],
+  };
+}
+
+/** /about (site audit 2026-12-23: no page said who runs Uplift, who can sell, what it costs, where it ships). Keep it true. */
+export function about(l: Lang): { title: string; lead: string; sections: Section[] } {
+  if (l === 'lt') return {
+    title: 'Apie Uplift',
+    lead: 'Uplift – bendruomenė, kurioje rankų darbo kūrėjai parduoda tai, ką sukūrė patys: papuošalus, keramiką, nertus daiktus, grafiką ir daugiau. Perki tiesiai iš žmogaus, kuris tai pagamino.',
+    sections: [
+      { h: 'Kas valdo Uplift', p: [`Uplift valdo ${who('lt')}. Kontaktai: ${OPERATOR.email}.`] },
+      { h: 'Kas gali parduoti', p: [[
+        'Tik tie, kurie kūrinius gamina patys, rankomis.',
+        'Parduotuvę atidarai per 2 minutes: nuotrauka, keli žodžiai apie save ir 3 kūriniai.',
+        'Kiekvieną parduotuvę peržiūrime ir atsakome per 3 dienas.',
+      ]] },
+      { h: 'Kiek kainuoja', p: ['Kol Uplift yra beta etape, kūrėjai nemoka jokių mokesčių. Galutinę kainą paskelbsime čia ir parduotuvės atidarymo puslapyje prieš įjungdami mokėjimus.'] },
+      { h: 'Kur', p: ['Kūrėjai yra Baltijos šalyse ir netoliese: Lietuvoje, Latvijoje, Estijoje, Lenkijoje ir Vokietijoje. Kainos nurodomos eurais.'] },
+      { h: 'Pristatymas ir grąžinimas', p: ['Kiekvienas kūrėjas siunčia savo kūrinius pats, išsiuntimo laikas parašytas prie kiekvieno kūrinio. Mokėjimai dar neįjungti. Prieš juos įjungdami čia aprašysime pristatymą, grąžinimą ir 14 dienų teisę atsisakyti pirkimo.'] },
+      { h: 'Pavyzdinės parduotuvės', p: ['Kol kas matai keturias pavyzdines parduotuves, pažymėtas „Example shop“. Jos skirtos išbandyti svetainę ir bus pakeistos tikrais kūrėjais.'] },
+    ],
+  };
+  return {
+    title: 'About Uplift',
+    lead: 'Uplift is a community where handmade makers sell what they make themselves: jewellery, ceramics, crochet, prints and more. You buy straight from the person who made it.',
+    sections: [
+      { h: 'Who runs Uplift', p: [`Uplift is run by ${who('en')}. Contact: ${OPERATOR.email}.`] },
+      { h: 'Who can sell', p: [[
+        'Only people who make their pieces themselves, by hand.',
+        'Opening a shop takes 2 minutes: a photo, a few words about you and 3 pieces.',
+        'We look at every shop and reply within 3 days.',
+      ]] },
+      { h: 'What it costs', p: ['Makers pay no fees while Uplift is in beta. We will publish the final price here and on the Open your shop page before payments open.'] },
+      { h: 'Where', p: ['Makers are based in the Baltics and nearby: Lithuania, Latvia, Estonia, Poland and Germany. Prices are in euros.'] },
+      { h: 'Shipping and returns', p: ['Each maker ships her own pieces, and every piece shows when it ships. Payments are not open yet. Before they open, this page will describe delivery, returns and the 14-day right to withdraw.'] },
+      { h: 'Example shops', p: ['For now you see four example shops, marked “Example shop”. They are there so you can try the site, and real makers will replace them.'] },
     ],
   };
 }

@@ -30,7 +30,7 @@ function Explore() {
           <input type="search" aria-label="Search pieces" placeholder="Silver ring, bowl, wool bag…" value={text} onChange={(e) => setText(e.target.value)} />
         </form>
         <nav aria-label="Categories" className={`g ${s.cats} ${s.catsDesk} flex`}>
-          {(cats ?? []).map((c) => (
+          {(cats ?? []).filter((c) => c.count).map((c) => (   // no empty "Coming soon" categories (site audit)
             <Link key={c.id} href={`/explore/${c.id}`}>
               <Img small sizes="(max-width: 820px) 120px, 240px" src={c.image ?? '/img/candle.jpg'} alt="" />
               <span className={s.t}><span>{c.label}</span><span className="m">{c.count ? plural(c.count, 'piece') : 'Coming soon'}</span></span>
@@ -38,10 +38,11 @@ function Explore() {
             </Link>
           ))}
         </nav>
-        <div className="u-stack gap-8">
+        {/* shown once the categories are in, so it doesn't jump down while they load (site audit: layout shift 0.163) */}
+        {cats ? <div className="u-stack gap-8">
           <span className="lbl m">Try searching for</span>
           <div className={s.pop}>{POPULAR.map((p) => <Link key={p} href={`/explore?q=${encodeURIComponent(p)}`} className="gs">{p}</Link>)}</div>
-        </div>
+        </div> : null}
       </main>
     </>
   );

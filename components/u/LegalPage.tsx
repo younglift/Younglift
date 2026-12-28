@@ -3,7 +3,7 @@ import { BackButton } from './Bits';
 import { LEGAL_UPDATED, type Lang, type Section } from '@/lib/legal';
 import s from './legal.module.css';
 
-/** C4 legal page (Privacy, Terms): plain readable text on one glass card, EN / LT switch. */
+/** C4 legal page (Privacy, Terms, About): plain readable text on one glass card, EN / LT switch. */
 export default function LegalPage({ lang, path, doc }: { lang: Lang; path: string; doc: { title: string; lead: string; sections: Section[] } }) {
   return (
     <main className="u-page narrow has-bar" lang={lang}>
