@@ -20,4 +20,4 @@ create trigger makers_guard_demo before insert or update on public.makers
   for each row execute function public.guard_maker_demo();
 
 -- Audit: the Knit & crochet category was empty while Ula's crochet pieces sat under Bags and Clothing.
-update public.products set category = 'crochet' where id in ('bag', 'hood', 'cardigan') and maker_id = 'ula';
+update public.products set category = 'crochet' where id in ('bag', 'hood') and maker_id = 'ula';
