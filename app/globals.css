@@ -27,11 +27,11 @@
   --u-graphite-glass:rgb(42 32 26 / .55);           /* bag circle and round icon buttons on For you / the shop */
   --u-graphite-base:#665e58;                        /* For you base where no photo covers it */
   /* Studio v2 (Matas 2026-12-08, docs/design/screens/png/studio-v2/): graphite page, darker cards, no photo wash. */
-  /* Studio (maker side): Matas's v2 layout in Uplift's warm browns (Justinas 2026-12-29; was graphite #141517 / #1e1f22) */
-  --u-studio-bg:#211a16;
-  --u-studio-card:#2d241f;
+  /* Studio (maker side): graphite, as Matas designed v2 (Justinas 2026-12-29: "juodom kaip Matas siūlė") */
+  --u-studio-bg:#141517;
+  --u-studio-card:#1e1f22;
   --u-studio-line:rgba(255,250,237,.10);
-  --u-studio-bar:rgb(33 26 22 / .97);
+  --u-studio-bar:rgb(20 21 23 / .97);
   --u-nav-bg:rgb(42 33 28 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
   --u-line:rgba(255,250,237,.16);                   /* dividers */
   --u-accent:#f3d27a;                               /* butter: the only accent (selected, active dot, progress) */
