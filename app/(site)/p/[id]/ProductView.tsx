@@ -1,4 +1,5 @@
 'use client';
+import { openBag } from '@/components/u/Nav';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -41,11 +42,12 @@ export default function ProductView({ fallback }: { fallback?: React.ReactNode }
   const close = () => (window.history.length > 1 ? router.back() : router.push(`/m/${m.slug}`));
   const sizeLabel = p.sizes?.label ?? 'Size';
   const addIt = async () => {
+    if (inBag) return window.matchMedia('(min-width: 820px)').matches ? openBag() : router.push('/bag');   // design pick 8
     if (p.sizes && !size) { document.getElementById('sizes')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return add(p); }
     return add(p, p.sizes ? { [sizeLabel]: size! } : undefined);
   };
   const subline = p.sold ? '' : p.heldByOther ? 'In someone’s bag for up to 15 min' : p.oneOfAKind ? 'Only one made' : p.sizes && size ? `Size ${size} · ${shipsLine(p).toLowerCase()}` : p.madeToOrder ? shipsLine(p) : `${p.freeStock ?? p.stock} left`;
-  const ctaLabel = inBag ? 'In your bag ✓' : p.heldByOther ? 'In someone’s bag' : p.sizes && size ? `Add to bag · size ${size}` : 'Add to bag';
+  const ctaLabel = inBag ? 'In your bag ✓ · View bag' : p.heldByOther ? 'In someone’s bag' : p.sizes && size ? `Add to bag · size ${size}` : 'Add to bag';
 
   return (
     <>
@@ -90,7 +92,7 @@ export default function ProductView({ fallback }: { fallback?: React.ReactNode }
               ) : null}
               <p className={s.desc}>{p.description}</p>
               {desktop ? <div className={`${s.deskOnly} row`}>
-                <button type="button" className="cta grow" onClick={addIt} disabled={inBag || !!p.heldByOther}>{ctaLabel}</button>
+                <button type="button" className="cta grow" onClick={addIt} disabled={!inBag && !!p.heldByOther}>{ctaLabel}</button>
                 <SaveButton p={p} />
               </div> : null}
             </>
@@ -142,7 +144,7 @@ export default function ProductView({ fallback }: { fallback?: React.ReactNode }
         ) : (
           <>
             <span className={s.sum}><b>{formatEUR(p.priceCents)}</b><span className="m">{subline}</span></span>
-            <button type="button" className="cta" onClick={addIt} disabled={inBag || !!p.heldByOther}>{p.sizes && !size ? 'Choose a size' : ctaLabel}</button>
+            <button type="button" className="cta" onClick={addIt} disabled={!inBag && !!p.heldByOther}>{p.sizes && !size ? 'Choose a size' : ctaLabel}</button>
           </>
         )}
       </div>

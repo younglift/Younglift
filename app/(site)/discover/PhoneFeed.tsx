@@ -192,9 +192,10 @@ function Screen({ item, inBag, active, peek }: { item: ForYouPiece; inBag: Set<s
   };
   const action = () => {
     if (p.sold || p.sizes) return router.push(`/p/${p.id}`);
-    if (!added) add(p);
+    if (added) return router.push('/bag');   // once it's in, the button opens the bag (design pick 8)
+    add(p);
   };
-  const label = p.sold ? 'Sold · see similar' : p.heldByOther ? 'In someone’s bag' : added ? 'In your bag' : p.sizes ? 'Choose size' : 'Add to bag';
+  const label = p.sold ? 'Sold · see similar' : p.heldByOther ? 'In someone’s bag' : added ? 'View bag' : p.sizes ? 'Choose size' : 'Add to bag';
 
   return (
     <>

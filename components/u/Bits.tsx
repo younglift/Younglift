@@ -8,6 +8,7 @@ import { formatEUR } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { Back, Bookmark, Close } from './Icons';
 import Sheet from './Sheet';
+import { vtName } from '@/lib/motion';
 import { toast } from './Toast';
 import { openBag } from './Nav';
 import Img from '@/components/u/Img';
@@ -22,7 +23,12 @@ export function useAddToBag() {
   return async (p: Pick<Product, 'id' | 'title'> & { sizes?: unknown }, variant?: Record<string, string>): Promise<AddResult> => {
     // No account needed to fill a bag (Justinas 2026-12-28, site audit): it stays in this browser and joins the
     // account on sign-in. Checkout asks to join.
-    const r = await addToBag({ productId: p.id, qty: 1, variant });
+    // The pressed button fills from the left while the piece goes into the bag (site audit design pick 8).
+    const btn = typeof document !== 'undefined' && document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+    const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    btn?.setAttribute('data-adding', '');
+    const [r] = await Promise.all([addToBag({ productId: p.id, qty: 1, variant }), new Promise((ok) => setTimeout(ok, calm ? 0 : 450))]);
+    btn?.removeAttribute('data-adding');
     if (r.ok) toast(`${p.title} is in your bag`, { label: 'View bag', run: () => (isDesktop() ? openBag() : router.push('/bag')) });
     else if (r.reason === 'held') toast('In someone’s bag right now. It may come back in a few minutes.');
     else if (r.reason === 'size') toast('Pick a size first');
@@ -70,9 +76,10 @@ export function BoardSheet({ productId, onClose }: { productId: string; onClose:
 }
 
 /** Grid tile: photo with save button, maker, title, price. */
-export function ProductCard({ p, maker, showMaker = true }: { p: Product; maker?: { name: string; city?: string }; showMaker?: boolean }) {
+/** glide: the card moves to its new place when its list is sorted or filtered (lib/motion). */
+export function ProductCard({ p, maker, showMaker = true, glide }: { p: Product; maker?: { name: string; city?: string }; showMaker?: boolean; glide?: boolean }) {
   return (
-    <div className="u-grid-item">
+    <div className="u-grid-item" style={glide ? vtName('pc', p.id) : undefined}>
       <Link href={`/p/${p.id}`} className="ph" aria-label={`${p.title}, ${formatEUR(p.priceCents)}`}>
         <Img src={p.images[0]} alt="" className="u-cover" />
         {p.sold ? <span className="u-badge dark">Sold</span> : p.oneOfAKind ? <span className="u-badge">1 of 1</span> : null}

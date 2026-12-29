@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#141517',  /* = --u-graphite (FIXES 14.4): Safari's status-bar strip is graphite, not brown */
+  themeColor: '#2a211c',  /* = --u-graphite (FIXES 14.4; warm brown since 2026-12-29) */
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

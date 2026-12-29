@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { moveTransitionAsync, vtName } from '@/lib/motion';
 import { addToBag, getBag, getSaved, holdAgain, removeFromBag, setBagQty } from '@/lib/data';
 import { formatEUR, formatEURExact, mmss, plural, shipsLine } from '@/lib/format';
 import { useData, useNow } from '@/lib/useData';
@@ -38,8 +39,9 @@ export default function BagView({ compact = false, onNavigate }: { compact?: boo
   const left = bag.holdEndsAt ? new Date(bag.holdEndsAt).getTime() - now : 0;
   const total = bag.groups.reduce((a, g) => a + g.itemsCents + g.shippingCents, 0);
   const remove = async (id: string, title: string, variant?: Record<string, string>, qty = 1) => {
-    await removeFromBag(id, variant);
-    toast(`Removed ${title}`, { label: 'Undo', run: () => { addToBag({ productId: id, qty, variant }); } });
+    // the row folds away and Undo brings it back gliding (design pick 11)
+    moveTransitionAsync(() => removeFromBag(id, variant));
+    toast(`Removed ${title}`, { label: 'Undo', run: () => { moveTransitionAsync(() => addToBag({ productId: id, qty, variant })); } });
   };
 
   return (
@@ -72,7 +74,7 @@ export default function BagView({ compact = false, onNavigate }: { compact?: boo
               const holdLeft = h ? new Date(h.expiresAt).getTime() - now : 0;
               const sub = [p.subtitle ?? p.materials[0], l.variant ? Object.entries(l.variant).map(([k, v]) => `${k} ${v}`).join(' · ') : '', p.oneOfAKind ? '1 of 1' : '', p.madeToOrder ? 'Made to order' : ''].filter(Boolean).join(' · ');
               return (
-                <div key={p.id + JSON.stringify(l.variant ?? {})} className={s.line}>
+                <div key={p.id + JSON.stringify(l.variant ?? {})} className={s.line} style={vtName(compact ? 'bagc' : 'bag', p.id + Object.values(l.variant ?? {}).join('_'))}>
                   <Link href={`/p/${p.id}`} onClick={onNavigate}><Img small src={p.images[0]} alt="" /></Link>
                   <span className={s.info}>
                     <span>{p.title}</span>

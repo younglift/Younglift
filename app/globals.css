@@ -16,21 +16,21 @@
   --u-glass-sm:rgba(28,18,12,.62);                  /* chips, icon buttons, nav pill: solid, no blur (Matas FIXES 1.2) */
   --u-glass-sm-blur:blur(16px) saturate(1.6);
   --u-glass-border:rgba(255,255,255,.22);
-  --u-glass-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.35);
+  --u-glass-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(28,18,12,.45);
   --u-ink:#fffaed;                                  /* text on glass */
-  --u-mute:rgba(255,250,237,.78);                   /* secondary text */
+  --u-mute:rgba(255,250,237,.82);                   /* secondary text */
   --u-ink-60:rgba(255,250,237,.6);                  /* inactive bottom-nav items: cream 60% (Matas, FIXES 13.1) */
-  /* Graphite chrome around photos (Matas option A, FIXES 14.3, reference p14-graphite.jpg): bottom nav, shades over photos,
+  /* Chrome around photos: bottom nav, shades over photos, round buttons. Warm brown since 2026-12-29 (Justinas, site audit design pick 3; was graphite #141517, FIXES 14.3).
      round buttons, the For you base. The piece bar stays the warm brown glass (.g / --u-glass). */
-  --u-graphite:#141517;                             /* bottom nav (97%), theme-color, html background, the shop page */
-  --u-graphite-shade:rgb(16 17 20);                 /* the colour of the top and bottom shades over photos */
-  --u-graphite-glass:rgb(20 21 24 / .55);           /* bag circle and round icon buttons on For you / the shop */
-  --u-graphite-base:#5d5e60;                        /* For you base where no photo covers it */
+  --u-graphite:#2a211c;                             /* bottom nav (97%), theme-color, html background, the shop page */
+  --u-graphite-shade:rgb(36 27 22);                 /* the colour of the top and bottom shades over photos */
+  --u-graphite-glass:rgb(42 32 26 / .55);           /* bag circle and round icon buttons on For you / the shop */
+  --u-graphite-base:#665e58;                        /* For you base where no photo covers it */
   /* Studio v2 (Matas 2026-12-08, docs/design/screens/png/studio-v2/): graphite page, darker cards, no photo wash. */
-  --u-studio-bg:var(--u-graphite);
+  --u-studio-bg:#141517;   /* Studio keeps its graphite page (Matas v2); buyer chrome went warm brown 2026-12-29 */
   --u-studio-card:#1e1f22;
   --u-studio-line:rgba(255,250,237,.10);
-  --u-nav-bg:rgb(20 21 23 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
+  --u-nav-bg:rgb(42 33 28 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
   --u-line:rgba(255,250,237,.16);                   /* dividers */
   --u-accent:#f3d27a;                               /* butter: the only accent (selected, active dot, progress) */
   --u-on-accent:#2a1a10;                            /* text on butter / cream */
@@ -43,6 +43,8 @@
   /* Values taken as-is from the 07 screens (inputs, toggles, photo shading), so components never
      hard-code them. Added by Justinas 2026-11-24; Matas, change freely. */
   --u-field:rgba(22,16,11,.28); --u-field-border:rgba(255,250,237,.22); --u-focus:rgba(243,210,122,.25);
+  --u-sk-hi:rgba(255,250,237,.12);
+  --u-adding:rgba(243,210,122,.45);                 /* add-to-bag progress fill on the cream button (2026-12-29) */                  /* loading outline shimmer highlight (2026-12-29) */
   --u-track:rgba(255,250,237,.2);                   /* toggle off, empty progress, step bars */
   --u-shade:rgba(22,16,11,.72);                     /* caption box on video, badges on photos */
   --u-scrim-bottom:linear-gradient(rgba(22,16,11,0),rgba(22,16,11,.85));
@@ -55,11 +57,11 @@
   --u-safe-top:56px; --u-safe-bottom:242px;  /* FIXES 14.1: zone between the tabs (48 + 8) and the maker row (bottom stack nav 50 · 12 · bar 64 · 8 · photo squares 48 · 8 · maker row 44 → top 234; + 8) */
   /* For you readability shades (Matas, FIXES 13.3): 96px behind the tabs, bottom 46% behind maker row, squares, bar, nav.
      Graphite since FIXES 14.3 (= --u-graphite-shade rgb 16 17 20, same alphas as before). */
-  --u-shade-top:linear-gradient(rgb(16 17 20 / .45),rgb(16 17 20 / 0));
-  --u-shade-bottom:linear-gradient(rgb(16 17 20 / 0),rgb(16 17 20 / .55) 55%,rgb(16 17 20 / .7));
+  --u-shade-top:linear-gradient(rgb(36 27 22 / .45),rgb(36 27 22 / 0));
+  --u-shade-bottom:linear-gradient(rgb(36 27 22 / 0),rgb(36 27 22 / .55) 55%,rgb(36 27 22 / .7));
   --u-ink-70:rgba(255,250,237,.7);                  /* "Following" word in the For you maker row (13.3) */
   --u-ink-45:rgba(255,250,237,.45);                 /* photo dots, not current (13.8; dots removed in 14.1) */
-  --u-square-dim:rgb(16 17 20 / .55);              /* the darkened 4th photo square with "+N" (FIXES 14.1) */
+  --u-square-dim:rgb(36 27 22 / .55);              /* the darkened 4th photo square with "+N" (FIXES 14.1) */
   --u-ink-30:rgba(255,250,237,.3);                  /* watched story ring (FIXES 13.7) */
   --u-story-ring:conic-gradient(from 210deg,var(--u-accent),var(--u-cta-edge),var(--u-accent));  /* unwatched story (FIXES 13.7) */
   --u-text-shadow:0 1px 8px rgb(0 0 0 / .35);       /* captions on video (FIXES 13.6) */

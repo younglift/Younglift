@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Maker, Product } from '@/lib/types';
 import { CATEGORY_LABEL, getPosts, getReviews, replyLine } from '@/lib/data';
 import { formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { FollowButton, ProductCard } from './Bits';
+import { moveTransition } from '@/lib/motion';
 import s from './MakerProfile.module.css';
 import Img from '@/components/u/Img';
 
@@ -54,22 +55,18 @@ export default function MakerProfile({ maker: m, products, onStory, next, deskto
     </button>
   );
   const tabs = (
-    <div className={s.tabs}>
-      {([['works', `Works · ${products.length}`], ['journal', 'Journal'], ['reviews', `Reviews · ${reviews?.length ?? 0}`]] as const).map(([k, label]) => (
-        <button key={k} type="button" className={s.tab} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
-      ))}
-    </div>
+    <SlidingTabs value={tab} onChange={setTab} items={[['works', `Works · ${products.length}`], ['journal', 'Journal'], ['reviews', `Reviews · ${reviews?.length ?? 0}`]]} />
   );
   const filters = (
     <div className={s.filters}>
-      {([['all', 'All'], ['ready', 'Ready to ship'], ['order', 'Made to order'], ['sold', 'Sold']] as const).map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
+      {([['all', 'All'], ['ready', 'Ready to ship'], ['order', 'Made to order'], ['sold', 'Sold']] as const).map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => moveTransition(() => setFilter(k))}>{l}</button>)}
     </div>
   );
   const content = (
     <div key={tab} className={`u-fade-in ${s.tabBody}`}>
       {tab === 'works' ? (
         <>
-          <div className="u-grid">{shown.map((p) => <ProductCard key={p.id} p={p} showMaker={false} />)}</div>
+          <div className="u-grid">{shown.map((p) => <ProductCard key={p.id} p={p} showMaker={false} glide />)}</div>
           {!shown.length ? <span className="m">Nothing here yet.</span> : null}
         </>
       ) : null}
@@ -122,5 +119,26 @@ export default function MakerProfile({ maker: m, products, onStory, next, deskto
         </div>
       )}
     </>
+  );
+}
+
+/** Works · Journal · Reviews: the cream highlight slides to the tab you press (site audit design pick 9, 2026-12-29). */
+function SlidingTabs({ items, value, onChange }: { items: [Tab, string][]; value: Tab; onChange: (t: Tab) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [ind, setInd] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const labels = items.map((i) => i[1]).join('|');
+  const measure = () => {
+    const el = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el) setInd({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+  };
+  useLayoutEffect(measure, [value, labels]);
+  useEffect(() => { window.addEventListener('resize', measure); return () => window.removeEventListener('resize', measure); }, []);
+  return (
+    <div ref={box} className={`${s.tabs} ${s.slide}`}>
+      {ind ? <span aria-hidden="true" className={s.ind} style={{ transform: `translate(${ind.x}px, ${ind.y}px)`, width: ind.w, height: ind.h }} /> : null}
+      {items.map(([k, label]) => (
+        <button key={k} type="button" className={s.tab} aria-pressed={value === k} onClick={() => onChange(k)}>{label}</button>
+      ))}
+    </div>
   );
 }

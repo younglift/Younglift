@@ -23,7 +23,7 @@ import { StoryAvatar } from '@/components/u/Story';
 
 function pieceMeta(p: Product) {
   const first = p.oneOfAKind ? '1 of 1' : p.madeToOrder ? 'Made to order' : p.subtitle ?? (p.madeCount > 1 ? `${p.freeStock ?? p.stock} left` : '');
-  return [first, p.materials.join(' & '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join(' · ');
+  return [first, p.materials.join(' & '), p.sold ? 'Sold' : shipsLine(p)].filter(Boolean).join('\n');
 }
 /** The index of the screen's own piece in the maker's pieces (FIXES 13.2). */
 /** FIXES 13.3: stickers are off on For you for now (Matas, 2026-11-27). Flip to bring them back. */
@@ -75,8 +75,9 @@ function DeskStage({ items, inBag }: { items: ForYouPiece[]; inBag: Set<string> 
       e.preventDefault();
       const t = performance.now(); const quiet = t - lastWheel.current > 160; lastWheel.current = t;
       if (quiet) { tail.current = false; acc.current = 0; }
-      // locked while the move runs (600ms) and for the rest of that gesture's trackpad momentum (no 160ms pause yet)
-      if (t < lockUntil.current || (tail.current && e.deltaMode === WheelEvent.DOM_DELTA_PIXEL)) return;
+      // The same gesture's trackpad momentum stays locked (still one maker per flick), but a NEW flick or wheel
+      // notch after a 160ms pause may interrupt the 600ms move (site audit, 2026-12-29: the feed felt stuck).
+      if ((t < lockUntil.current && !quiet) || (tail.current && e.deltaMode === WheelEvent.DOM_DELTA_PIXEL)) return;
       // A discrete wheel tick can be just one line or page. Only pixel deltas need a threshold.
       if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
         step(e.deltaY > 0 ? 1 : -1);
@@ -173,7 +174,7 @@ function DeskSlide({ item, next, active, inBag, sel, setSel, pic, setPic, onNext
     if (added) return openBag();
     add(p);
   };
-  const label = p.sold ? 'Sold · see similar' : p.heldByOther ? 'In someone’s bag' : added ? 'In your bag' : p.sizes ? 'Choose size' : 'Add to bag';
+  const label = p.sold ? 'Sold · see similar' : p.heldByOther ? 'In someone’s bag' : added ? 'In your bag · View bag' : p.sizes ? 'Choose size' : 'Add to bag';
   const poster = m.video?.posterUrl ?? m.portraitUrl;
   return (
     <div className={s.dgrid}>

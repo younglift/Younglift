@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 /** = --u-graphite in app/globals.css (a manifest cannot read CSS variables). Same value as themeColor in layout.tsx. */
-const GRAPHITE = '#141517';
+const GRAPHITE = '#2a211c';   // = --u-graphite, warm brown since 2026-12-29
 
 /** FIXES 14.4: "Add to Home Screen" opens Uplift full screen. Colours = --u-graphite. Icons are the logo file
     (public/brand/uplift-logo-white.svg) on graphite, rendered to PNG. */

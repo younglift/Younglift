@@ -1,4 +1,5 @@
 'use client';
+import { moveTransition } from '@/lib/motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -59,12 +60,12 @@ export default function Results({ title, category, q, fallback }: { title: strin
               <button type="button" className={`sec gs ${s.filterBtn}`} onClick={() => setSheet(true)}>Filter{n ? ` (${n})` : ''}</button>
               <span className="rel flex">
                 <button type="button" className="sec gs grow" aria-expanded={sortOpen} onClick={() => setSortOpen(!sortOpen)}><span className="row gap-4">{SORTS.find((x) => x[0] === sort)![1].replace('Price: ', '')}<Icon name="chevron-down" size={14} /></span></button>
-                {sortOpen ? <div className={`g ${s.sortMenu}`} role="menu">{SORTS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={sort === k} aria-pressed={sort === k} onClick={() => { setSort(k); setSortOpen(false); }}>{l}</button>)}</div> : null}
+                {sortOpen ? <div className={`g ${s.sortMenu}`} role="menu">{SORTS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={sort === k} aria-pressed={sort === k} onClick={() => { setSortOpen(false); moveTransition(() => setSort(k)); }}>{l}</button>)}</div> : null}
               </span>
             </div>
             <span className="m t-small phone-only">{summary}</span>
             {res ? (list.length ? (
-              <div className={`u-grid ${s.grid}`}>{list.map((p) => <ProductCard key={p.id} p={p} maker={byId.get(p.makerId)} />)}</div>
+              <div className={`u-grid ${s.grid}`}>{list.map((p) => <ProductCard key={p.id} p={p} maker={byId.get(p.makerId)} glide />)}</div>
             ) : (
               <div className="g u-card u-stack ai-start">
                 <span className="hand t-18">Nothing found</span>
