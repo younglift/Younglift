@@ -1,0 +1,22 @@
+/* Studio v2 · 17 Your shop on the warm Studio tokens. Phone first; desktop keeps the same column. */
+.page{padding-top:0}
+.hero{position:relative;margin:0 -16px;aspect-ratio:4/5;max-height:62dvh;overflow:hidden;background:var(--u-studio-card)}
+.heroImg{width:100%;height:100%;object-fit:cover;display:block}
+.shade{position:absolute;inset:0;background:var(--u-scrim-top),var(--u-scrim-bottom)}
+.top{position:absolute;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.title{margin:0;font:700 22px var(--u-ui);padding-top:10px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.topBtns{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.glassBtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--u-r-pill);background:var(--u-graphite-glass);border:1px solid var(--u-studio-line);color:var(--u-ink);font:600 15px var(--u-ui);text-decoration:none;backdrop-filter:blur(10px)}
+.who{display:flex;align-items:center;gap:14px;margin-top:-56px;position:relative}
+.face{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--u-accent);flex-shrink:0}
+.name{font-family:var(--u-hand);font-size:26px;line-height:1.3}
+.edit{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:var(--u-r-pill);border:1px solid var(--u-field-border);color:var(--u-ink);font:600 15px var(--u-ui);text-decoration:none;flex-shrink:0;align-self:flex-end}
+.bio{margin:0;font:400 16px/1.5 var(--u-ui)}
+.piecesHead{display:flex;justify-content:space-between;align-items:baseline}
+.piecesHead h2{margin:0;font:700 18px var(--u-ui)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile,.newTile{position:relative;aspect-ratio:1;border-radius:var(--u-r-chip);overflow:hidden;text-decoration:none}
+.tileImg{width:100%;height:100%;object-fit:cover;display:block}
+.price{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:var(--u-r-pill);background:var(--u-graphite-glass);color:var(--u-ink);font:600 13px var(--u-ui)}
+.newTile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--u-studio-line);color:var(--u-ink);font:600 14px var(--u-ui)}
+@media (min-width:820px){ .hero{margin:0;border-radius:var(--u-r-card)} .page{padding-top:40px} }

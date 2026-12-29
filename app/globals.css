@@ -27,9 +27,11 @@
   --u-graphite-glass:rgb(42 32 26 / .55);           /* bag circle and round icon buttons on For you / the shop */
   --u-graphite-base:#665e58;                        /* For you base where no photo covers it */
   /* Studio v2 (Matas 2026-12-08, docs/design/screens/png/studio-v2/): graphite page, darker cards, no photo wash. */
-  --u-studio-bg:#141517;   /* Studio keeps its graphite page (Matas v2); buyer chrome went warm brown 2026-12-29 */
+  /* Studio (maker side): graphite, as Matas designed v2 (Justinas 2026-12-29: "juodom kaip Matas siūlė") */
+  --u-studio-bg:#141517;
   --u-studio-card:#1e1f22;
   --u-studio-line:rgba(255,250,237,.10);
+  --u-studio-bar:rgb(20 21 23 / .97);
   --u-nav-bg:rgb(42 33 28 / .97); --u-nav-line:rgba(255,250,237,.08);  /* phone bottom bar: graphite 97% (FIXES 14.3; was brown, 13.10), cream 8% top hairline */
   --u-line:rgba(255,250,237,.16);                   /* dividers */
   --u-accent:#f3d27a;                               /* butter: the only accent (selected, active dot, progress) */
@@ -50,6 +52,8 @@
   --u-scrim-bottom:linear-gradient(rgba(22,16,11,0),rgba(22,16,11,.85));
   --u-online:#4fe061;                               /* "Active now" dot */
   --u-accent-soft:rgba(243,210,122,.16);            /* selected sticker tile */
+  --u-accent-line:rgba(243,210,122,.30);            /* Studio count cards outline (2026-12-29) */
+  --u-good:#9ed08c;                                 /* growth numbers in Studio (+18%) */
   --u-sticker-shadow:drop-shadow(0 2px 6px rgb(0 0 0 / .25));  /* on the sticker's wrapper only (FIXES 10.3) */
   --u-scrim:#000;                                   /* swipe overlay under the leaving panel (FIXES 10.1) */
   --u-pan-shadow:-12px 0 24px rgb(0 0 0 / .35);     /* leading edge of the incoming panel */

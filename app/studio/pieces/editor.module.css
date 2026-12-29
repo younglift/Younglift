@@ -1,0 +1,25 @@
+/* Studio v2 · 16 New piece on the warm Studio tokens. */
+.topAct{justify-self:end;min-height:44px;padding:0;border:0;background:none;color:var(--u-mute);font:600 15px var(--u-ui);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.topAct:disabled{opacity:.5}
+.photos{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.photo{position:relative;flex:0 0 auto}
+.photoBtn{display:block;width:104px;height:104px;padding:0;border:0;border-radius:var(--u-r-tile);overflow:hidden;cursor:pointer;background:var(--u-studio-card)}
+.photoImg{width:100%;height:100%;object-fit:cover;display:block}
+.cover{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:var(--u-r-pill);background:var(--u-accent);color:var(--u-on-accent);font:700 12px var(--u-ui);pointer-events:none}
+.remove{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:var(--u-graphite-glass);color:var(--u-ink);display:grid;place-items:center;cursor:pointer}
+.remove::after{content:'';position:absolute;inset:-6px}
+.addPhoto{flex:0 0 auto;width:104px;height:104px;border-radius:var(--u-r-tile);border:1.5px dashed var(--u-studio-line);background:transparent;color:var(--u-mute);display:grid;place-items:center;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:var(--u-r-tile);border:1px solid var(--u-field-border);background:var(--u-studio-card)}
+.seg button{min-height:44px;border:0;border-radius:calc(var(--u-r-tile) - 4px);background:transparent;color:var(--u-mute);font:600 14px var(--u-ui);cursor:pointer;padding:0 6px}
+.seg button[aria-pressed="true"]{background:var(--u-accent);color:var(--u-on-accent)}
+.inline{display:flex;align-items:center;justify-content:space-between;gap:12px;font:400 15px var(--u-ui)}
+.inline .inp{width:96px;flex:0 0 auto;text-align:center}
+.moreBtn{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0;border:0;background:none;color:var(--u-ink);font:400 14px var(--u-ui);text-align:left;cursor:pointer}
+.moreBtn b{font:600 16px var(--u-ui);white-space:nowrap}
+.chevUp{transform:rotate(90deg);display:inline-flex}
+.moreBody{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+.del{flex-direction:row;align-items:center;flex-wrap:wrap}
+.delLink{align-self:flex-start}
+.labelRow{display:flex;justify-content:space-between;align-items:baseline}
+.labelRow > span:last-child{align-self:auto}

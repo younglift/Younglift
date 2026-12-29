@@ -1,88 +1,92 @@
 'use client';
 import Link from 'next/link';
-import { getMostLoved, getMyMaker, getStats, getStudioOrders, getStudioProducts, getStudioRequests } from '@/lib/data';
-import { dayName, formatEUR, monthName, plural } from '@/lib/format';
+import { getMyMaker, getStats, getStudioOrders, getStudioRequests, getStudioThreads } from '@/lib/data';
+import { dayName, formatEUR } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import Loading from '@/components/u/Loading';
-import Wash from '@/components/u/Wash';
-import Welcome from './welcome/Checklist';
-import s from './studio.module.css';
 import Img from '@/components/u/Img';
+import Icon from '@/components/u/Icon';
+import Welcome from './welcome/Checklist';
+import v from '@/components/u/v2.module.css';
+import h from './home.module.css';
 
-/** B8 Studio · Today. */
-export default function Today() {
+const DAY = 864e5;
+const sign = (n: number, unit = '') => (n > 0 ? `+${n}${unit}` : n < 0 ? `${n}${unit}` : `±0${unit}`);
+
+/** Studio v2 · 08 Home (Matas 2026-12-08), like Shopify's: what needs you now, the last 7 days, what's next. */
+export default function StudioHome() {
   const [me] = useData(getMyMaker);
   const [orders] = useData(getStudioOrders);
   const [stats] = useData(getStats);
   const [reqs] = useData(getStudioRequests);
-  const [pieces] = useData(getStudioProducts);
-  const [loved] = useData(getMostLoved);
-  if (!me || !orders || !stats || !pieces) return <Loading />;
+  const [threads] = useData(getStudioThreads);
+  if (!me || !orders || !stats) return <Loading />;
   if (me.status !== 'live') return <Welcome />;
-  const now = new Date();
-  const toShip = orders.filter((o) => o.status === 'paid' || o.status === 'packing');
-  const month = orders.filter((o) => { const d = new Date(o.createdAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && o.status !== 'refunded'; });
-  const monthCents = month.reduce((a, o) => a + o.itemsCents + o.giftWrapCents, 0);
-  const max = Math.max(...stats.weeklySalesCents, 1);
-  const open = (reqs ?? []).filter((r) => r.status === 'sent');
-  const soldOut = pieces.filter((p) => p.sold && p.status === 'live' && !p.oneOfAKind);
+
+  const now = Date.now();
+  const toPack = orders.filter((o) => o.status === 'paid');
+  const toShip = orders.filter((o) => o.status === 'packing');
+  const newReqs = (reqs ?? []).filter((r) => r.status === 'sent');
+  const waiting = (threads ?? []).filter((t) => t.waiting);
+  const sold = orders.filter((o) => o.status !== 'refunded');
+  const inDays = (from: number, to: number) => sold.filter((o) => { const t = now - new Date(o.createdAt).getTime(); return t >= from * DAY && t < to * DAY; });
+  const week = inDays(0, 7), prev = inDays(7, 14);
+  const cents = (os: typeof sold) => os.reduce((a, o) => a + o.itemsCents + o.giftWrapCents, 0);
+  const salesPct = cents(prev) ? Math.round(((cents(week) - cents(prev)) / cents(prev)) * 100) : 0;
+  // one bar per day, today last
+  const days = Array.from({ length: 7 }, (_, i) => cents(inDays(6 - i, 7 - i)));
+  const max = Math.max(...days, 1);
+  const today = new Date().toDateString();
+  const next = [
+    ...toPack.map((o) => ({
+      key: o.id, href: `/studio/orders/${o.id}`, img: o.lines[0].product.images[0],
+      t: `Pack ${o.lines[0].product.title}`, d: [o.buyer.name, o.gift?.wrap ? 'gift wrap' : '', `ship by ${dayName(o.shipBy).slice(0, 3)}`].filter(Boolean).join(' · '),
+      chip: new Date(o.shipBy).toDateString() === today ? 'Today' : undefined,
+    })),
+    ...newReqs.map((r) => ({ key: r.id, href: '/studio/messages', img: r.photos[0], t: `${r.buyerName} asked for ${r.kind.toLowerCase()}`, d: 'Custom request', chip: undefined, dot: true })),
+    ...waiting.map((t) => ({ key: t.buyer, href: '/studio/messages', img: undefined, t: `${t.name} wrote to you`, d: `“${t.last.text.length > 56 ? t.last.text.slice(0, 56).replace(/\s+\S*$/, '') + '…' : t.last.text}”`, chip: undefined, dot: true })),
+  ];
+
   return (
     <>
-      <Wash src={me.portraitUrl} />
-      <main className={`u-page ${s.today}`}>
-        <div className={`u-head ${s.tHead}`}>
-          <Img small src={me.portraitUrl} alt="" className={`u-avatar ph ph-48 ${s.tFace}`} />
-          <span className="grow"><span className="m t-meta"><span className="phone-only">Studio · </span>{dayName(now.toISOString())}, {now.getDate()} {monthName(now.toISOString())}</span><h1 className="hand">Hi, {me.name}</h1></span>
-          <Link href={`/m/${me.slug}`} className={`sec gs ${s.tView}`} aria-label="See my profile as buyers do">View profile</Link>
+      <div className={v.bg} />
+      <main className={v.page}>
+        <div className={h.head}>
+          <span className="flex col"><span className="m">{new Date().toLocaleDateString('en-GB', { weekday: 'long' })}</span><h1 className={v.big}>Hi, {me.name}</h1></span>
+          <Link href="/studio/shop" aria-label="Your shop"><Img small src={me.portraitUrl} alt="" className={h.face} /></Link>
         </div>
-        <div className={`g u-card u-stack gap-4 ${s.tShip}`}>
-          <div className="row between"><span className="lbl">To ship · {toShip.length}</span><Link href="/studio/orders" className="m tap t-small">All orders</Link></div>
-          <div className={`${s.list} ${s.shipList}`}>
-            {toShip.map((o) => (
-              <Link key={o.id} href={`/studio/orders/${o.id}`}>
-                <Img small src={o.lines[0].product.images[0]} alt="" />
-                <span className={s.grow}><span>{o.lines[0].product.title}{o.lines[0].qty > 1 ? ` × ${o.lines[0].qty}` : ''}</span><span className="m">#{o.number} · {o.buyer.name}, {o.buyer.city}{o.gift?.wrap ? ' · gift wrap' : ''}</span></span>
-                <span className={`${s.status} gs`}>Ship by {dayName(o.shipBy)}</span>
-              </Link>
-            ))}
-            {!toShip.length ? <div className="m">Nothing to ship. Nice.</div> : null}
+
+        <div className={h.counts}>
+          <Link href="/studio/orders?f=pack" className={h.count}><b>{toPack.length}</b><span>To pack</span></Link>
+          <Link href="/studio/orders?f=ship" className={h.count}><b>{toShip.length}</b><span>To ship</span></Link>
+          <Link href="/studio/messages" className={h.count}><b>{newReqs.length + waiting.length}</b><span>To reply</span></Link>
+        </div>
+
+        <section className={v.card} aria-label="Last 7 days">
+          <div className={v.cardHead}><span>Last 7 days</span></div>
+          <div className={h.nums}>
+            <span><b>{formatEUR(cents(week))}</b><span className="m">Sales</span><i className={salesPct < 0 ? h.down : h.up}>{sign(salesPct, '%')}</i></span>
+            <span><b>{week.length}</b><span className="m">Orders</span><i className={week.length < prev.length ? h.down : h.up}>{sign(week.length - prev.length)}</i></span>
+            <span><b>{stats.views.toLocaleString('lt-LT')}</b><span className="m">Views</span><i className={stats.viewsChangePct < 0 ? h.down : h.up}>{sign(stats.viewsChangePct, '%')}</i></span>
+            <span><b>{stats.saves}</b><span className="m">Saves</span><i className={stats.savesChange < 0 ? h.down : h.up}>{sign(stats.savesChange)}</i></span>
           </div>
-        </div>
-        <div className={`g u-card u-stack gap-8 ${s.tSold}`}>
-          <span className="m t-small">Sold in {monthName(now.toISOString())}</span>
-          <div className="row ai-base"><b className={s.big}>{formatEUR(monthCents)}</b><span className="m">{plural(month.length, 'order')}</span></div>
-          <div className={s.bars} aria-hidden="true">{stats.weeklySalesCents.map((c, i) => <span key={i} style={{ height: `${Math.max(6, (c / max) * 100)}%` }} />)}</div>
-          <span className="m t-meta">Last 8 weeks · paid out by Stripe after you ship</span>
-        </div>
-        <div className={`${s.stats} ${s.tStats}`}>
-          <div className={`gs ${s.stat}`}><span className="m t-meta">Views<span className="desk-only"> this week</span></span><b>{stats.views.toLocaleString('lt-LT')}</b><span className={s.up}>+{stats.viewsChangePct}%<span className="phone-only"> this week</span></span></div>
-          <div className={`gs ${s.stat}`}><span className="m t-meta">Saves</span><b>{stats.saves}</b><span className={s.up}>+{stats.savesChange}</span></div>
-          <div className={`gs ${s.stat}`}><span className="m t-meta">Followers</span><b>{me.followers}</b><span className={s.up}>+{stats.followersChange}</span></div>
-          <div className={`gs ${s.stat} ${s.deskStat}`}><span className="m t-meta">Avg. reply</span><b>{stats.avgReplyHours} h</b><span className={s.up}>buyers see “within a day”</span></div>
-        </div>
-        <div className={`row gap-8 ${s.tActs}`}><Link href="/studio/pieces/new" className="cta grow">+ Add piece</Link><Link href="/studio/post" className="sec gs grow">Share a video</Link></div>
-        <div className={s.tWait}>
-        <span className={`hand t-18 ${s.tTitle}`}>Waiting for you</span>
-        {open.map((r) => (
-          <Link key={r.id} href="/studio/messages" className="gs u-card row">
-            <span className="chk on circle">!</span>
-            <span className={s.grow}><span>Custom request from {r.buyerName}</span><span className="m">“{r.text}”</span></span><span>›</span>
-          </Link>
-        ))}
-        {soldOut.map((p) => (
-          <Link key={p.id} href={`/studio/pieces/${p.id}`} className="gs u-card row">
-            <Img className="ph ph-44" small src={p.images[0]} alt="" />
-            <span className={s.grow}><span>{p.title} is sold out</span><span className="m">Making more? Buyers will see “Back in stock”.</span></span><span>›</span>
-          </Link>
-        ))}
-        {!open.length && !soldOut.length ? <span className={`m t-small ${s.tTitle}`}>Nothing waiting. Nice.</span> : null}
-        </div>
-        {loved?.length ? (
-          <div className={`g u-card u-stack ${s.tLoved}`}>
-            <span className="lbl">Your live pieces</span>
-            {loved.map((p) => <Link key={p.id} href={`/studio/pieces/${p.id}`} className="row"><Img className="ph ph-44" small src={p.images[0]} alt="" /><span className={s.grow}><span>{p.title}</span><span className="m">{formatEUR(p.priceCents)}</span></span></Link>)}
-          </div>
-        ) : null}
+          <div className={h.bars} aria-hidden="true">{days.map((c, i) => <span key={i} style={{ height: `${Math.max(14, (c / max) * 100)}%` }} />)}</div>
+        </section>
+
+        <section className={h.next} aria-label="Next up">
+          <h2>Next up</h2>
+          {next.length ? (
+            <div className={v.card}>
+              {next.map((x) => (
+                <Link key={x.key} href={x.href} className={h.row}>
+                  {x.img ? <Img small src={x.img} alt="" className={h.thumb} /> : <span className={h.thumb}><Icon name="message" size={20} /></span>}
+                  <span className="grow flex col minw0"><span className={h.rowT}>{x.t}</span><span className="m">{x.d}</span></span>
+                  {x.chip ? <span className={h.chip}>{x.chip}</span> : 'dot' in x && x.dot ? <span className={h.dot} aria-label="New" /> : null}
+                </Link>
+              ))}
+            </div>
+          ) : <p className="m">Nothing waiting. A good day to add a piece or share a video.</p>}
+        </section>
       </main>
     </>
   );
