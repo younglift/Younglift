@@ -12,6 +12,7 @@ import {
 } from './mock-data';
 import { type Personal, emptyPersonal, emptyPrefs, normPersonal, profileThumbnail } from './personal';
 import * as cat from './catalog';
+import * as chat from './chat';
 
 export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
@@ -126,6 +127,7 @@ export function _setChatOwner(id: string | null) {
   load();
   if (!chatOwner) sharedHistory = { messages: state.messages, readThreads: state.readThreads };
   chatOwner = id;
+  if (LIVE) { liveChatsFor(id); if (!id) sharedHistory = undefined; listeners.forEach(fn => fn()); return; }
   let history = id ? undefined : sharedHistory;
   if (id) {
     try {
@@ -143,6 +145,91 @@ export function _setChatOwner(id: string | null) {
   listeners.forEach(fn => fn());
 }
 
+// ---------- live chats (phase 3, 2026-12-29): Supabase is the only copy; ./chat talks to it ----------
+let chatRows: chat.ChatRow[] = [];
+let chatLinks = new Map<string, string>();
+let chatNames = new Map<string, string>();
+let chatReads = new Map<string, string>();
+let chatGate: Promise<void> | null = null;
+let chatOpen: (() => void) | null = null;
+let chatStop: (() => void) | null = null;
+let chatGen = 0;
+let chatLoaded = 0;
+const CHAT_GATE_MS = 6000;
+/** Chat functions wait here until the signed-in account's threads have arrived (or the wait timed out). */
+async function chatsReady() { await ready(); if (chatGate) await chatGate; }
+
+function liveChatsFor(id: string | null) {
+  chatGen += 1;
+  chatStop?.(); chatStop = null;
+  chatRows = []; chatLinks = new Map(); chatNames = new Map(); chatReads = new Map(); chatLoaded = 0;
+  state.messages = []; state.readThreads = [];
+  chatOpen?.(); chatOpen = null; chatGate = null;
+  if (!id) return;
+  // chats written by the browser-only versions stay on no device
+  try { window.localStorage.removeItem(chatKey(id)); } catch { /* blocked */ }
+  chatGate = new Promise<void>((r) => { chatOpen = r; });
+  const my = chatGen;
+  setTimeout(() => { if (my === chatGen) { chatOpen?.(); chatOpen = null; } }, CHAT_GATE_MS);
+}
+
+function rebuildChats() {
+  if (!account) return;
+  const me = account.id;
+  state.messages = chatRows.map((r) => chat.toMessage(r, me, chatLinks, chatNames));
+  const last = new Map<string, chat.ChatRow>();
+  for (const r of chatRows) if (r.buyerId === me) last.set(r.makerId, r);
+  state.readThreads = Array.from(last.values()).filter((r) => {
+    const read = chatReads.get(chat.threadKey(r.makerId, r.buyerId));
+    return !!read && read >= r.at;
+  }).map((r) => `${r.makerId}:${r.id}`);
+  listeners.forEach((fn) => fn());
+}
+
+/** Add rows that arrived (sent here, live update or reload), keeping time order and no duplicates. */
+async function addChatRows(rows: chat.ChatRow[]) {
+  const my = chatGen;
+  const known = new Set(chatRows.map((r) => r.id));
+  const fresh = rows.filter((r) => !known.has(r.id));
+  if (!fresh.length) return;
+  const needLinks = fresh.filter((r) => r.path && !chatLinks.has(r.path));
+  const needNames = !!account && fresh.some((r) => r.buyerId !== account!.id && !chatNames.has(r.buyerId));
+  const [links, names] = await Promise.all([
+    needLinks.length ? chat.signLinks(needLinks).catch(() => new Map<string, string>()) : Promise.resolve(new Map<string, string>()),
+    needNames && state.myMakerId ? chat.buyerNames(state.myMakerId).catch(() => new Map<string, string>()) : Promise.resolve(new Map<string, string>()),
+  ]);
+  if (my !== chatGen) return;
+  links.forEach((v, k) => chatLinks.set(k, v)); names.forEach((v, k) => chatNames.set(k, v));
+  const ids = new Set(chatRows.map((r) => r.id));
+  chatRows = chatRows.concat(fresh.filter((r) => !ids.has(r.id))).sort((a, b) => a.at.localeCompare(b.at));
+  rebuildChats();
+}
+
+/** ./sync only: load (or reload) every thread of the signed-in account, then listen for new messages. */
+export async function _loadChats() {
+  if (!LIVE || !account) return;
+  const my = chatGen; const me = account.id;
+  try {
+    const c = await chat.fetchChats(state.myMakerId);
+    if (my !== chatGen) return;
+    // keep rows that arrived live while this load was on its way
+    const ids = new Set(c.rows.map((r) => r.id));
+    chatRows = c.rows.concat(chatRows.filter((r) => !ids.has(r.id))).sort((a, b) => a.at.localeCompare(b.at));
+    chatLinks = c.links; chatNames = c.names; chatReads = c.reads; chatLoaded = Date.now();
+    rebuildChats();
+    if (!chatStop) {
+      const stop = await chat.subscribeChats(me, (r) => { void addChatRows([r]); }, () => { void _loadChats(); });
+      if (my !== chatGen) stop(); else chatStop = stop;
+    }
+  } catch (e) {
+    console.warn('[uplift] could not load messages', e);
+  } finally {
+    if (my === chatGen) { chatOpen?.(); chatOpen = null; }
+  }
+}
+/** Signed links last 6 hours: reload threads well before they run out. */
+export const _chatsStale = () => LIVE && !!account && Date.now() - chatLoaded > 60 * 60 * 1000;
+
 function persist(required = false) {
   if (typeof window === 'undefined') return;
   try {
@@ -156,7 +243,7 @@ function persist(required = false) {
       out = { ...out, ...sharedHistory };
       // The mock only appends messages and read markers. Avoid rewriting large
       // attachments on unrelated saves (and overwriting another tab's changes).
-      if (savedChatSize !== chatSize()) {
+      if (!LIVE && savedChatSize !== chatSize()) {
         const { messages, readThreads } = state;
         window.localStorage.setItem(chatKey(chatOwner), JSON.stringify({ messages, readThreads }));
         savedChatSize = chatSize();
@@ -203,6 +290,8 @@ export function _applyPersonal(p: Personal) { load(); writePersonal(p); persist(
 export function _onChange(fn: (() => void) | null) { changeHook = fn; }
 export function _setGate(p: Promise<void> | null) { gate = p; }
 export const _live = LIVE;
+/** Live site: chats go through Supabase (attachments as File, private bucket). */
+export const liveChat = LIVE;
 
 // ---------- phase 2: catalog from Supabase ----------
 
@@ -688,7 +777,7 @@ function unread(msg: ChatMessage) {
   return !msg.fromMe && !state.readThreads.includes(`${msg.makerId}:${msg.id}`);
 }
 export async function getThreads() {
-  await ready();
+  await chatsReady();
   const latest = latestMessages();
   const out: { maker: Maker; last: ChatMessage; unread: boolean }[] = [];
   for (const m of state.makers) {
@@ -698,7 +787,7 @@ export async function getThreads() {
   return out.sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
 export async function getUnreadCount() {
-  await ready();
+  await chatsReady();
   const latest = latestMessages();
   return state.makers.filter(m => {
     const last = latest.get(m.id);
@@ -709,15 +798,50 @@ export async function getUnreadCount() {
 function conversation(makerId: string | null, buyer: string) {
   return state.messages.filter(x => x.makerId === makerId && (x.buyer ?? MY_CART) === buyer).map(x => ({ ...x }));
 }
-export async function getMessages(makerId: string) { await ready(); return conversation(makerId, MY_CART); }
+export async function getMessages(makerId: string) { await chatsReady(); return conversation(makerId, MY_CART); }
 export async function markThreadRead(makerId: string) {
-  await ready();
+  await chatsReady();
   const last = latestMessages().get(makerId);
-  if (last && unread(last)) { state.readThreads.push(`${makerId}:${last.id}`); save(); }
+  if (!last || !unread(last)) return;
+  if (remote()) {
+    chatReads.set(chat.threadKey(makerId, account!.id), new Date().toISOString());
+    rebuildChats();
+    try { await chat.markRead(makerId, account!.id); } catch (e) { console.warn('[uplift] could not mark the thread read', e); }
+    return;
+  }
+  state.readThreads.push(`${makerId}:${last.id}`); save();
 }
-export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }, owner = chatOwner): Promise<ChatMessage | null> {
+/** Live site: can this signed-in buyer write to this shop? (Example shops and your own shop take no messages.) */
+export async function chatClosedReason(makerId: string): Promise<'example' | 'own' | null> {
   await ready();
+  const m = makerOf(makerId);
+  if (m?.isDemo) return 'example';
+  if (m && state.myMakerId === m.id) return 'own';
+  return null;
+}
+async function sendLive(makerId: string, buyerId: string, fromBuyer: boolean, text: string, productId?: string, file?: File) {
+  const my = chatGen;
+  let attachment;
+  try { if (file) attachment = await chat.uploadAttachment(file, makerId, buyerId); }
+  catch (e) { fail(e, file?.type.startsWith('image/') ? 'Couldn’t upload the photo. Try a JPG or PNG.' : 'Couldn’t upload the file. Try again.'); }
+  let row: chat.ChatRow;
+  try { row = await chat.insertMessage({ makerId, buyerId, fromBuyer, text: text.trim(), productId, attachment }); }
+  catch (e) {
+    const msg = (e as { message?: string })?.message ?? '';
+    fail(e, /too many/.test(msg) ? 'You’re sending a lot of messages. Wait a minute and try again.'
+      : /not open/.test(msg) ? 'This shop isn’t taking messages.' : 'Message could not be sent. Try again.');
+  }
+  if (my === chatGen) await addChatRows([row!]);
+  return account ? chat.toMessage(row!, account.id, chatLinks, chatNames) : null;
+}
+export async function sendMessage(makerId: string, text: string, productId?: string, imageUrl?: string, document?: { fileName: string; fileUrl: string }, owner = chatOwner, file?: File): Promise<ChatMessage | null> {
+  await chatsReady();
   if (owner !== chatOwner) throw new Error('Chat account changed');
+  if (LIVE) {
+    if (!account) fail(new Error('signed out'), 'Please sign in to send messages.');
+    if (!text.trim() && !file) return null;
+    return sendLive(makerId, account!.id, true, text, productId, file);
+  }
   if (!text.trim() && !imageUrl && !document) return null;
   const msg: ChatMessage = { id: uid('m'), makerId, fromMe: true, text: text.trim(), at: new Date().toISOString(), productId, imageUrl, ...document };
   state.messages.push(msg);
@@ -732,7 +856,10 @@ export async function sendCustomRequest(r: Omit<CustomRequest, 'id' | 'status' |
   const req: CustomRequest = { ...r, id: uid('cr'), status: 'sent', createdAt: new Date().toISOString(), buyerName: state.me.name };
   state.requests.unshift(req);
   const when = r.when === 'by_date' && r.date ? ` · by ${r.date}` : ' · no rush';
-  state.messages.push({ id: uid('m'), makerId: r.makerId, fromMe: true, at: req.createdAt, requestId: req.id, text: `Custom request: ${r.kind}. ${r.text} (${BUDGET_LABEL[r.budget]}${when})` });
+  const text = `Custom request: ${r.kind}. ${r.text} (${BUDGET_LABEL[r.budget]}${when})`;
+  // Live site: requests themselves are still browser-only, but the maker gets the request as a real message.
+  if (LIVE) { save(); if (account) await sendLive(r.makerId, account.id, true, text); return clone(req); }
+  state.messages.push({ id: uid('m'), makerId: r.makerId, fromMe: true, at: req.createdAt, requestId: req.id, text });
   save(); return clone(req);
 }
 
@@ -955,22 +1082,49 @@ export async function createPost(p: { kind: PostKind; caption: string; imageUrl?
   save(); return clone(post);
 }
 export async function getStudioRequests() { await ready(); return clone(state.requests.filter((r) => r.makerId === state.myMakerId)); }
-/** Studio inbox: one thread per buyer. */
+/** Studio inbox (v2 · 12 Messages): one thread per buyer. unread = the buyer wrote last and this maker hasn't opened it since. */
 export async function getStudioThreads() {
-  await ready(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
+  await chatsReady(); const msgs = state.messages.filter((x) => x.makerId === state.myMakerId);
   const keys = Array.from(new Set(msgs.map((x) => x.buyer ?? MY_CART)));
+  const orders = state.orders.filter((o) => o.makerId === state.myMakerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return keys.map((k) => {
     const mine = msgs.filter((x) => (x.buyer ?? MY_CART) === k);
     const last = mine[mine.length - 1];
-    return { buyer: k, name: k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer', last: { ...last }, count: mine.length, waiting: last.fromMe };
+    const name = k === MY_CART ? state.me.name : mine.find((x) => x.buyerName)?.buyerName ?? 'Buyer';
+    const waiting = last.fromMe;
+    const read = LIVE && state.myMakerId ? chatReads.get(chat.threadKey(state.myMakerId, k)) : undefined;
+    const unread = waiting && (LIVE ? !(read && read >= last.at) : !studioRead.has(`${k}:${last.id}`));
+    const request = mine.some((x) => x.requestId || /^Custom request:/.test(x.text));
+    const order = orders.find((o) => o.buyer.name === name);
+    return { buyer: k, name, last: { ...last }, count: mine.length, waiting, unread, request, orderNo: order ? order.number : undefined };
   }).sort((a, b) => b.last.at.localeCompare(a.last.at));
 }
+const studioRead = new Set<string>();   // demo only (live: message_reads)
+/** Maker opened a thread. */
+export async function markStudioThreadRead(buyer: string) {
+  await chatsReady(); const mk = state.myMakerId; if (!mk) return;
+  const last = conversation(mk, buyer).at(-1); if (!last || !last.fromMe) return;
+  if (LIVE && account) {
+    const key = chat.threadKey(mk, buyer);
+    const read = chatReads.get(key); if (read && read >= last.at) return;
+    chatReads.set(key, new Date().toISOString()); listeners.forEach((fn) => fn());
+    try { await chat.markRead(mk, buyer); } catch (e) { console.warn('[uplift] could not mark the thread read', e); }
+    return;
+  }
+  if (!studioRead.has(`${buyer}:${last.id}`)) { studioRead.add(`${buyer}:${last.id}`); listeners.forEach((fn) => fn()); }
+}
 export async function getStudioMessages(buyer: string) {
-  await ready(); return conversation(state.myMakerId, buyer);
+  await chatsReady(); return conversation(state.myMakerId, buyer);
 }
 /** Maker answers a buyer (studio side of the same thread). */
-export async function replyAsMaker(text: string, buyer: string = MY_CART) {
-  await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m || !text.trim()) return;
+export async function replyAsMaker(text: string, buyer: string = MY_CART, file?: File) {
+  await chatsReady(); const m = state.myMakerId && makerOf(state.myMakerId);
+  if (LIVE) {
+    if (!account || !m || buyer === MY_CART || (!text.trim() && !file)) return;
+    await sendLive(m.id, buyer, false, text, undefined, file);
+    return;
+  }
+  if (!m || !text.trim()) return;
   state.messages.push({ id: uid('m'), makerId: m.id, buyer: buyer === MY_CART ? undefined : buyer, fromMe: false, text: text.trim(), at: new Date().toISOString() });
   m.lastActiveAt = new Date().toISOString();
   if (buyer === MY_CART) state.requests.filter((r) => r.makerId === m.id && r.status === 'sent').forEach((r) => { r.status = 'replied'; });

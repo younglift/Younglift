@@ -179,7 +179,7 @@ export async function uploadPhoto(file: File, me: string): Promise<string> {
   check(await sb.storage.from('media').upload(name, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }));
   return sb.storage.from('media').getPublicUrl(name).data.publicUrl;
 }
-async function resize(file: File, max: number, q: number): Promise<Blob> {
+export async function resize(file: File, max: number, q: number): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const im = new Image(); im.src = url; await im.decode();
