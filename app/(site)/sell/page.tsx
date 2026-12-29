@@ -25,7 +25,7 @@ export default function OpenYourShop() {
           </div>
         </div>
         <ul className={v.checks}>
-          <li><span><Icon name="check" /></span><span>No fees. What you sell is yours.</span></li>
+          <li><span><Icon name="check" /></span><span>No seller fees. What you sell is yours.</span></li>
           <li><span><Icon name="check" /></span><span>Your page, your video, your story.</span></li>
           <li><span><Icon name="check" /></span><span>Only things you make yourself.</span></li>
         </ul>

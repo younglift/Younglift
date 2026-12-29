@@ -9,9 +9,9 @@
 // - Nothing here runs without Supabase keys (local dev, QA): then the demo works exactly as before.
 import { onAuth, type AuthUser } from '@/lib/auth';
 import { supabase } from '@/lib/auth/supabase';
-import { _anonPersonal, _applyPersonal, _live, _onChange, _personal, _setAccount, _setCatalog, _setGate } from './mock';
+import { _anonPersonal, _applyPersonal, _clearAnonCart, _live, _onChange, _personal, _setAccount, _setCatalog, _setGate } from './mock';
 import { fetchCatalog } from './catalog';
-import { type Personal, type Plan, emptyPersonal, isBlank, merge3, normPersonal, normPrefs, normTaste, normVariant, plan, planIsEmpty } from './personal';
+import { type Personal, type Plan, addAnonCart, emptyPersonal, isBlank, merge3, normPersonal, normPrefs, normTaste, normVariant, plan, planIsEmpty } from './personal';
 
 const GATE_MS = 6000;          // never block the app longer than this, even offline
 const PUSH_DELAY_MS = 250;     // group quick taps into one round trip
@@ -103,8 +103,15 @@ async function pull(my: number) {
       const a = _anonPersonal();
       merged = { ...merged, taste: a.taste, prefs: { ...merged.prefs, onboarded: a.prefs.onboarded, hintsSeen: a.prefs.hintsSeen, watchedStories: a.prefs.watchedStories, hiddenMakers: a.prefs.hiddenMakers } };
     }
+    // first load after signing in: what the visitor saved or put in the bag while signed out joins the account
+    let movedCart = false;
+    if (!server) {
+      const a = _anonPersonal();
+      if (a.saves.length || a.bag.length || a.boards.length) { merged = addAnonCart(merged, a); movedCart = true; }
+    }
     server = remote; ancestor = remote; lastPull = Date.now();
     if (JSON.stringify(merged) !== JSON.stringify(local)) _applyPersonal(merged);
+    if (movedCart) _clearAnonCart();
     writeCache();
   } finally { if (my === gen) pulling = false; }
   if (my === gen) void push(my);

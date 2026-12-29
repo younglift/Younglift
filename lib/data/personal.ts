@@ -181,3 +181,22 @@ export function plan(server: Personal, target: Personal, now = Date.now()): Plan
 export const planIsEmpty = (p: Plan) => !p.profile && !p.followAdd.length && !p.followDel.length && !p.saveAdd.length && !p.saveDel.length
   && !p.boardAdd.length && !p.boardRename.length && !p.boardDel.length && !p.itemAdd.length && !p.itemDel.length
   && !p.bagAdd.length && !p.bagQty.length && !p.bagDel.length;
+
+/** Saves, boards and bag a visitor made before signing in, added to the account's (site audit 2026-12-23:
+    fill a bag without an account). Nothing in the account is removed or reordered; duplicates are skipped. */
+export function addAnonCart(account: Personal, anon: Personal): Personal {
+  const key = (l: BagLine) => `${l.productId}|${JSON.stringify(normVariant(l.variant) ?? {})}`;
+  const inBag = new Set(account.bag.map(key));
+  const boards = account.boards.map((b) => ({ ...b, productIds: [...b.productIds] }));
+  for (const b of anon.boards) {
+    const same = boards.find((x) => x.name.trim().toLowerCase() === b.name.trim().toLowerCase());
+    if (same) same.productIds = [...b.productIds.filter((id) => !same.productIds.includes(id)), ...same.productIds];
+    else boards.push({ ...b, productIds: [...b.productIds] });
+  }
+  return {
+    ...account,
+    saves: [...anon.saves.filter((id) => !account.saves.includes(id)), ...account.saves],   // newest first
+    boards,
+    bag: [...account.bag, ...anon.bag.filter((l) => !inBag.has(key(l)))],                     // oldest first
+  };
+}

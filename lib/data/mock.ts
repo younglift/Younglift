@@ -17,7 +17,8 @@ export const HOLD_MINUTES = 15;
 const MY_CART = 'me';
 const DAY = 864e5;
 const KEY = 'uplift-demo-v3';
-/** Supabase is configured (Vercel). Then a signed-out visitor has no follows/saves/boards/bag (the gate asks to sign in first),
+/** Supabase is configured (Vercel). Then a signed-out visitor keeps saves, boards and bag in this browser only (site audit
+    2026-12-23: fill a bag before signing up; they move into the account on sign-in), follows need an account,
     and a signed-in buyer's own data comes from Supabase through ./sync. Without it (local dev, QA) this is the full demo. */
 const LIVE = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
@@ -36,19 +37,21 @@ function fresh() {
       { id: 'b2', name: 'Rings I like', productIds: ['bracelet'] },
     ]) as Board[],
     bag: [] as BagLine[],
-    // Demo: another shopper holds Inez's Soft loop, so "In someone's bag" can be seen.
-    holds: [{ pieceId: 'soft', cartId: 'someone-else', qty: 1, expiresAt: new Date(Date.now() + 11 * 60e3).toISOString() }] as CartHold[],
-    orders: seedOrders().map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l, product: { ...byId.get(l.productId)! } })) })) as Order[],
+    // Browser-only demo: another shopper holds Inez's Soft loop, so "In someone's bag" can be seen; seeded orders,
+    // chats and requests show the screens. On the live site a new visitor starts with none of them (site audit 2026-12-23).
+    holds: (LIVE ? [] : [{ pieceId: 'soft', cartId: 'someone-else', qty: 1, expiresAt: new Date(Date.now() + 11 * 60e3).toISOString() }]) as CartHold[],
+    orders: (LIVE ? [] : seedOrders().map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l, product: { ...byId.get(l.productId)! } })) }))) as Order[],
     reviews: seedReviews(),
     posts: seedPosts(),
-    messages: seedMessages(),
-    requests: seedRequests(),
+    messages: LIVE ? [] : seedMessages(),
+    requests: LIVE ? [] : seedRequests(),
     applications: LIVE ? [] : seedApplications(),
     stats: seedStats() as Record<string, MakerStats>,
     hiddenMakers: [] as string[],
     myMakerId: (LIVE ? null : 'mara') as string | null,
     payouts: (LIVE ? {} : { mara: 'connected' }) as Record<string, 'connected' | 'not_connected'>,
     readThreads: [] as string[],
+    anonCart: true,   // this browser's saves/boards/bag are its visitor's own (see load)
     watchedStories: [] as string[],   // makers whose story video this buyer opened full screen (FIXES 13.7)
   };
 }
@@ -68,7 +71,15 @@ function load() {
       const seed = new Map(seedProducts().map((p) => [p.id, p.hero]));
       state.products = state.products.map((p) => (p.hero || !seed.get(p.id) ? p : { ...p, hero: seed.get(p.id) }));
       // Live site: a signed-out browser holds no one's follows/saves/boards/bag (older versions stored demo ones here).
-      if (LIVE) { const f = fresh(); state.follows = f.follows; state.saves = f.saves; state.boards = f.boards; state.bag = []; state.holds = state.holds.filter((h) => h.cartId !== MY_CART); state.me = { ...f.me, taste: state.me.taste, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen }; }
+      // Saves, boards and bag stored by versions before 2026-12-28 were demo data: cleared once (anonCart marks it).
+      if (LIVE) { const f = fresh(); const stored = JSON.parse(raw) as { anonCart?: boolean }; state.follows = f.follows; if (!stored.anonCart) { state.saves = f.saves; state.boards = f.boards; state.bag = []; state.holds = state.holds.filter((h) => h.cartId !== MY_CART); } state.me = { ...f.me, taste: state.me.taste, onboarded: state.me.onboarded, hintsSeen: state.me.hintsSeen };
+        // ...and no demo hold, orders, chats or requests saved by older versions (site audit 2026-12-23).
+        const ids = (xs: { id: string }[]) => new Set(xs.map((x) => x.id));
+        const sm = ids(seedMessages()), so = ids(seedOrders()), sr = ids(seedRequests());
+        state.holds = state.holds.filter((h) => h.cartId !== 'someone-else');
+        state.messages = (state.messages ?? []).filter((x) => !sm.has(x.id));
+        state.orders = (state.orders ?? []).filter((x) => !so.has(x.id));
+        state.requests = (state.requests ?? []).filter((x) => !sr.has(x.id)); }
     }
   } catch { /* storage blocked or corrupt: start fresh */ }
 }
@@ -123,7 +134,9 @@ export function _setChatOwner(id: string | null) {
       if (Array.isArray(data?.messages) && Array.isArray(data?.readThreads)) history = data;
     } catch { /* unreadable history, show seed messages only */ }
   }
-  state.messages = history?.messages ?? seedMessages();
+  // Live site: an account's chats hold only real messages (no seeded demo chats, site audit 2026-12-23).
+  const seeded = LIVE ? new Set(seedMessages().map((m) => m.id)) : null;
+  state.messages = seeded ? (history?.messages ?? []).filter((m: ChatMessage) => !seeded.has(m.id)) : history?.messages ?? seedMessages();
   state.readThreads = history?.readThreads ?? [];
   savedChatSize = chatSize();
   if (!id) sharedHistory = undefined;
@@ -174,6 +187,13 @@ export function _setAccount(a: Account | null, personal?: Personal) {
     if (personal) writePersonal(personal);
   }
   persist(); listeners.forEach((fn) => fn());
+}
+/** ./sync only. After the signed-out saves, boards and bag moved into the account, the browser's copy is emptied
+    (so signing out doesn't show them twice, and they don't move again). */
+export function _clearAnonCart() {
+  if (!anon) return;
+  anon = { ...anon, personal: { ...anon.personal, saves: [], boards: [], bag: [] } };
+  persist();
 }
 /** ./sync only. The anonymous browser's data (taste picked before signing up is carried into a new account). */
 export function _anonPersonal(): Personal { load(); return anon ? clone(anon.personal) : readPersonal(); }
@@ -279,8 +299,10 @@ function view(p: Product): Product {
   const m = makerOf(p.makerId);
   return { ...p, isSaved: state.saves.includes(p.id), stickers: stickersFor(p, m), heldByOther: heldByOther(p.id), freeStock: p.madeToOrder ? undefined : freeFor(p) };
 }
+/** Reviews a buyer may see: none for example shops (site audit 2026-12-23, EU rules on fake reviews). */
+const visibleReviews = () => state.reviews.filter((x) => !makerOf(x.makerId)?.isDemo);
 function rating(makerId: string) {
-  const r = state.reviews.filter((x) => x.makerId === makerId);
+  const r = visibleReviews().filter((x) => x.makerId === makerId);
   return r.length ? { avg: Math.round((r.reduce((a, x) => a + x.rating, 0) / r.length) * 10) / 10, count: r.length } : undefined;
 }
 function viewMaker(m: Maker): Maker {
@@ -402,7 +424,7 @@ export async function getPosts(makerId: string): Promise<Post[]> {
 }
 export async function getReviews(makerId: string): Promise<(Review & { productTitle: string })[]> {
   await ready();
-  return clone(state.reviews.filter((r) => r.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return clone(visibleReviews().filter((r) => r.makerId === makerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((r) => ({ ...r, productTitle: productOf(r.productId)?.title ?? '' })));
 }
 
@@ -826,7 +848,7 @@ export async function getMyMaker(): Promise<Maker | null> { await ready(); const
 export async function switchToDemoMaker() { await ready(); if (LIVE) return; state.myMakerId = 'mara'; save(); }
 export async function updateMyMaker(patch: Partial<Maker>) {
   await ready(); const m = state.myMakerId && makerOf(state.myMakerId); if (!m) return;
-  const { id: _i, slug: _s, status: _st, followers: _f, liveAt: _l, isFollowing: _if, rating: _r, storyWatched: _sw, ...rest } = patch;
+  const { id: _i, slug: _s, status: _st, followers: _f, liveAt: _l, isFollowing: _if, rating: _r, storyWatched: _sw, isDemo: _d, ...rest } = patch;
   const next = { ...rest, lastActiveAt: new Date().toISOString() };
   if (remote()) { try { await cat.saveMaker(m.id, next); } catch (e) { fail(e); } }
   Object.assign(m, next); save();

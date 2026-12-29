@@ -115,3 +115,5 @@ Follow `docs/ai/QUALITY.md`: `node scripts/qa.mjs` with 0 FAIL, your screenshots
 
 ## 4. Order of work
 P6–P12 are done (P12, 2026-11-26: no parallax on the sideways swipe, one header on About, Discover tab = back to top, neutral copy; waits for Matas's iPhone test). One PR per part, QUALITY loop each time, tick the boxes in FIXES.md.
+
+- 2026-12-29 (Justinas, site audit): desktop For you stays one maker per flick, but a new flick or wheel notch after a 160 ms pause can interrupt the 600 ms move. The same gesture's trackpad momentum is still locked.

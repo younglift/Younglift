@@ -25,7 +25,7 @@ export function toMaker(r: Row, followers: number): Maker & { ownerId?: string; 
     followers, shipsInDays: [n(r.ships_min, 2), n(r.ships_max, 3)], replyHours: opt<number>(r.reply_hours),
     lastActiveAt: opt<string>(r.last_active_at), customRequestsOpen: r.custom_requests_open !== false,
     giftWrap: opt<Maker['giftWrap']>(r.gift_wrap), freeShippingFromCents: opt<number>(r.free_shipping_from_cents),
-    collage: arr(r.collage), slideOrder: arr(r.slide_order) as Maker['slideOrder'], thankYouNote: s(r.thank_you_note) || undefined, link: opt<string>(r.link),
+    collage: arr(r.collage), slideOrder: arr(r.slide_order) as Maker['slideOrder'], thankYouNote: s(r.thank_you_note) || undefined, link: opt<string>(r.link), isDemo: r.is_demo === true || undefined,
     ownerId: opt<string>(r.owner_id), payoutsConnected: r.payouts_connected === true,
   };
 }
@@ -91,11 +91,12 @@ export async function fetchCatalog(me?: string): Promise<Catalog> {
   ]);
   [m, p, po, r, f].forEach(check);
   const counts = new Map(((f.data ?? []) as { maker_id: string; followers: number }[]).map((x) => [x.maker_id, Number(x.followers)]));
+  const demo = new Set((m.data ?? []).filter((row) => row.is_demo === true).map((row) => String(row.id)));
   return {
     makers: (m.data ?? []).map((row) => toMaker(row, counts.get(String(row.id)) ?? n(row.followers_base))),
     products: (p.data ?? []).map((row) => toProduct(row, me)),
     posts: (po.data ?? []).map(toPost),
-    reviews: (r.data ?? []).map(toReview),
+    reviews: (r.data ?? []).map(toReview).filter((x) => !demo.has(x.makerId)),   // seeded reviews of example shops stay hidden
   };
 }
 export async function fetchApplications(): Promise<MakerApplication[]> {

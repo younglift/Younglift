@@ -26,6 +26,11 @@
 .cta{min-height:var(--u-h-cta);padding:0 22px;border-radius:var(--u-r-pill);border:0;background:var(--u-cta);color:var(--u-on-accent);font:600 15px var(--u-ui);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 3px 0 var(--u-cta-edge);transition:transform var(--u-dur-press) var(--u-ease),box-shadow var(--u-dur-press) var(--u-ease),opacity var(--u-dur-ui) var(--u-ease);text-align:center;white-space:nowrap}
 .cta:active{transform:translateY(3px);box-shadow:0 0 0 var(--u-cta-edge)}
 .cta:disabled,.cta[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+/* Add to bag in progress (design pick 8, 2026-12-29): the button fills from the left, then reads "View bag" */
+.cta[data-adding]{position:relative;overflow:hidden;pointer-events:none}
+.cta[data-adding]::after{content:'';position:absolute;inset:0;background:var(--u-adding);transform-origin:left;animation:u-add .45s var(--u-ease) forwards}
+@keyframes u-add{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.cta[data-adding]::after{animation:none;transform:none}}
 .sec{min-height:var(--u-h-btn);padding:0 18px;border-radius:var(--u-r-pill);color:var(--u-ink);font:600 15px var(--u-ui);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
 button.sec:not(.gs){background:transparent;border:0}
 .sec:disabled{opacity:.45;cursor:not-allowed}
@@ -128,6 +133,15 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));scroll-padding-bot
 .u-pulse{width:12px;height:12px;border-radius:50%;background:var(--u-accent);animation:u-pulse 1.1s ease-in-out infinite}
 @keyframes u-pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.u-pulse{animation:none;opacity:.6}}
+/* Loading outline (site audit design pick 7, 2026-12-29): the shape of a page with a soft shimmer, instead of one dot */
+.u-sk{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;gap:14px;padding:72px max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px));max-width:560px;margin:0 auto;box-sizing:border-box}
+.u-sk > i{display:block;border-radius:var(--u-r-tile);background:linear-gradient(90deg,var(--u-field) 0,var(--u-sk-hi) 50%,var(--u-field) 100%);background-size:600px 100%;animation:u-sk 1.4s linear infinite}
+.u-sk .ph{flex:1 1 auto;min-height:160px;max-height:56vh}
+.u-sk .l1{height:20px;width:62%;border-radius:var(--u-r-pill)}
+.u-sk .l2{height:14px;width:40%;border-radius:var(--u-r-pill)}
+.u-sk .bt{height:var(--u-h-cta);border-radius:var(--u-r-pill)}
+@keyframes u-sk{from{background-position:-300px 0}to{background-position:300px 0}}
+@media (prefers-reduced-motion:reduce){.u-sk > i{animation:none}}
 
 /* ---------- feedback and motion (QUALITY 2.4, FIXES 3.x). Only transform and opacity move. ---------- */
 .gs,.chip,.ic,.sec,.press,.u-grid-item .ph,.chk,summary{transition:transform var(--u-dur-press) var(--u-ease),opacity var(--u-dur-ui) var(--u-ease)}
@@ -213,3 +227,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));scroll-padding-bot
 .u-follow-l[aria-hidden="true"]{opacity:0}
 /* Desktop Discover includes the header in each slide and has no bottom action bar. */
 html.u-snap-y{scroll-snap-type:y mandatory;scroll-padding-block:0}
+
+/* View transitions for lists (design picks 10, 11): only the named items move; the page itself doesn't crossfade */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(*){animation-duration:var(--u-dur-step);animation-timing-function:var(--u-ease)}

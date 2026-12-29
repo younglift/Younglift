@@ -157,7 +157,7 @@
   .dtitleRow{display:flex;align-items:baseline;gap:12px}
   .dtitle{margin:0;font-size:26px;line-height:1.25;flex:1;min-width:0}
   .dprice{font:600 24px var(--u-ui);white-space:nowrap}
-  .dmeta{display:block;font-size:13px;margin-top:6px}
+  .dmeta{display:block;font-size:13px;margin-top:6px;white-space:pre-line;line-height:1.5}
   .dwhy{display:block;margin-top:8px}
   .dacts{display:flex;gap:10px;margin-top:18px}
   .dacts :global(.cta){flex:1;height:48px;font-size:15px}

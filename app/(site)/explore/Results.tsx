@@ -1,4 +1,5 @@
 'use client';
+import { moveTransition } from '@/lib/motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -19,7 +20,7 @@ import { StoryAvatar } from '@/components/u/Story';
 const SORTS = [['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']] as const;
 
 /** 05 Category or search results: sub-type chips, Filter (sheet on phone, side panel on desktop), Sort. */
-export default function Results({ title, category, q }: { title: string; category?: Category; q?: string }) {
+export default function Results({ title, category, q, fallback }: { title: string; category?: Category; q?: string; fallback?: React.ReactNode }) {
   const router = useRouter();
   const [res] = useData(() => search(q ?? '', { category }), [q, category]);
   const [makers] = useData(getMakers);
@@ -35,7 +36,7 @@ export default function Results({ title, category, q }: { title: string; categor
   const list = applyFilters(base, f, countryOf).sort((a, b) => (sort === 'low' ? a.priceCents - b.priceCents : sort === 'high' ? b.priceCents - a.priceCents : Number(a.sold) - Number(b.sold) || b.createdAt.localeCompare(a.createdAt)));
   const n = activeCount(f);
   const foundMakers: Maker[] = res?.makers ?? [];
-  const summary = [plural(list.length, 'piece'), ...f.materials].join(' · ');
+  const summary = res ? [plural(list.length, 'piece'), ...f.materials].join(' · ') : '';   // no "0 pieces" while loading
 
   return (
     <>
@@ -59,19 +60,19 @@ export default function Results({ title, category, q }: { title: string; categor
               <button type="button" className={`sec gs ${s.filterBtn}`} onClick={() => setSheet(true)}>Filter{n ? ` (${n})` : ''}</button>
               <span className="rel flex">
                 <button type="button" className="sec gs grow" aria-expanded={sortOpen} onClick={() => setSortOpen(!sortOpen)}><span className="row gap-4">{SORTS.find((x) => x[0] === sort)![1].replace('Price: ', '')}<Icon name="chevron-down" size={14} /></span></button>
-                {sortOpen ? <div className={`g ${s.sortMenu}`} role="menu">{SORTS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={sort === k} aria-pressed={sort === k} onClick={() => { setSort(k); setSortOpen(false); }}>{l}</button>)}</div> : null}
+                {sortOpen ? <div className={`g ${s.sortMenu}`} role="menu">{SORTS.map(([k, l]) => <button key={k} type="button" role="menuitemradio" aria-checked={sort === k} aria-pressed={sort === k} onClick={() => { setSortOpen(false); moveTransition(() => setSort(k)); }}>{l}</button>)}</div> : null}
               </span>
             </div>
             <span className="m t-small phone-only">{summary}</span>
             {res ? (list.length ? (
-              <div className={`u-grid ${s.grid}`}>{list.map((p) => <ProductCard key={p.id} p={p} maker={byId.get(p.makerId)} />)}</div>
+              <div className={`u-grid ${s.grid}`}>{list.map((p) => <ProductCard key={p.id} p={p} maker={byId.get(p.makerId)} glide />)}</div>
             ) : (
               <div className="g u-card u-stack ai-start">
                 <span className="hand t-18">Nothing found</span>
                 <span className="m">Try fewer filters or another word.</span>
                 {n ? <button type="button" className="sec gs" onClick={() => setF(EMPTY)}>Clear filters</button> : <Link href="/explore" className="sec gs">All categories</Link>}
               </div>
-            )) : null}
+            )) : fallback ?? null}
           </div>
         </div>
       </main>
