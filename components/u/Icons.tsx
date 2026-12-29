@@ -33,3 +33,8 @@ export const Video = ({ size }: P) => <svg {...s(size)}><rect x="3" y="6" width=
 export const Gift = ({ size }: P) => <svg {...s(size)}><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z" /></svg>;
 export const Card = ({ size }: P) => <svg {...s(size)}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>;
 export const Eye = ({ size }: P) => <svg {...s(size)}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+// Studio v2 (2026-12-29): orders box, edit pencil, in-progress sparkle, journal page
+export const Box = ({ size, filled }: P) => <svg {...s(size)} fill={filled ? 'currentColor' : 'none'}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></svg>;
+export const Pencil = ({ size }: P) => <svg {...s(size)}><path d="M4 20l1-4L16 5l3 3L8 19z" /><path d="M14 7l3 3" /></svg>;
+export const Sparkle = ({ size }: P) => <svg {...s(size)}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" /></svg>;
+export const Doc = ({ size }: P) => <svg {...s(size)}><path d="M6 3h9l3 3v15H6z" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>;

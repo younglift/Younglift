@@ -1,0 +1,26 @@
+/* Studio v2 · 08 Home (Matas 2026-12-08) on the warm Studio tokens. */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}
+.face{width:56px;height:56px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--u-studio-line)}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.count{display:flex;flex-direction:column;gap:4px;padding:14px 16px;min-height:76px;box-sizing:border-box;border-radius:var(--u-r-tile);border:1px solid var(--u-accent-line);background:var(--u-studio-card);color:var(--u-ink);text-decoration:none}
+.count b{font:700 26px/1 var(--u-ui);font-variant-numeric:tabular-nums}
+.count span{font:400 14px var(--u-ui);color:var(--u-mute)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nums > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nums b{font:700 18px var(--u-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums .m{font-size:13px}
+.nums i{font:600 13px var(--u-ui);font-style:normal}
+.up{color:var(--u-good)}
+.down{color:var(--u-mute)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:64px}
+.bars span{flex:1;border-radius:6px;background:var(--u-accent-soft)}
+.bars span:last-child{background:var(--u-accent)}
+.next{display:flex;flex-direction:column;gap:10px}
+.next h2{margin:0;font:700 18px var(--u-ui)}
+.row{display:flex;align-items:center;gap:14px;min-height:64px;color:var(--u-ink);text-decoration:none}
+.row + .row{border-top:1px solid var(--u-studio-line);padding-top:12px}
+.thumb{width:48px;height:48px;border-radius:12px;object-fit:cover;flex-shrink:0;display:grid;place-items:center;background:var(--u-track);color:var(--u-mute)}
+.rowT{font:600 16px var(--u-ui)}
+.chip{flex-shrink:0;padding:6px 12px;border-radius:var(--u-r-pill);background:var(--u-accent);color:var(--u-on-accent);font:600 13px var(--u-ui)}
+.dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;background:var(--u-accent)}
+@media (min-width:820px){ .count b{font-size:30px} }

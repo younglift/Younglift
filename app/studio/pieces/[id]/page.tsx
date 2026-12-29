@@ -11,6 +11,6 @@ export default function EditPiece() {
   const { id } = useParams<{ id: string }>();
   const [p] = useData(() => getMyProduct(id), [id]);
   if (p === undefined) return <Loading />;
-  if (p === null) return <main className="u-page"><Wash /><span className="hand">Piece not found</span><Link href="/studio/pieces" className="cta">Your pieces</Link></main>;
+  if (p === null) return <main className="u-page"><Wash /><span className="hand">Piece not found</span><Link href="/studio/shop" className="cta">Your shop</Link></main>;
   return <Editor key={p.id} initial={p} />;
 }
