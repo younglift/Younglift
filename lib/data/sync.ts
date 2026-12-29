@@ -9,7 +9,7 @@
 // - Nothing here runs without Supabase keys (local dev, QA): then the demo works exactly as before.
 import { onAuth, type AuthUser } from '@/lib/auth';
 import { supabase } from '@/lib/auth/supabase';
-import { _anonPersonal, _applyPersonal, _clearAnonCart, _live, _onChange, _personal, _setAccount, _setCatalog, _setGate } from './mock';
+import { _anonPersonal, _applyPersonal, _chatsStale, _clearAnonCart, _live, _loadChats, _onChange, _personal, _setAccount, _setCatalog, _setGate } from './mock';
 import { fetchCatalog } from './catalog';
 import { type Personal, type Plan, addAnonCart, emptyPersonal, isBlank, merge3, normPersonal, normPrefs, normTaste, normVariant, plan, planIsEmpty } from './personal';
 
@@ -189,7 +189,12 @@ function switchTo(user: AuthUser | null, open: () => void) {
     console.warn('[uplift] could not load your account data, will retry', e);
     if (my === gen) retryTimer = setTimeout(() => { if (my === gen) void pull(my).catch(() => { /* next focus or change retries */ }); }, 5000);
   });
-  void Promise.allSettled([account, catalog]).then(() => { clearTimeout(timer); if (my === gen) open(); });
+  void Promise.allSettled([account, catalog]).then(() => {
+    clearTimeout(timer);
+    if (my !== gen) return;
+    open();
+    void _loadChats();                                     // messages (phase 3): needs the catalog to know my shop
+  });
 }
 
 let started = false;
@@ -220,6 +225,7 @@ export function startSync() {
   const refresh = () => {
     if (document.visibilityState !== 'visible') return;
     if (Date.now() - lastCatalog >= REFRESH_MS) void loadCatalog(gen).catch(() => { /* try again later */ });
+    if (uid && _chatsStale()) void _loadChats();
     if (!uid || !server || pushing || pulling || Date.now() - lastPull < REFRESH_MS) return;
     void pull(gen).catch(() => { /* try again later */ });
   };

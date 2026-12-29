@@ -1,0 +1,41 @@
+/* Studio v2 · 12 Messages (Matas 2026-12-08). Tokens only (app/globals.css). */
+.title{margin:0;text-align:center;font:600 20px var(--u-ui);padding-top:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:var(--u-r-tile);background:var(--u-studio-card);border:1px solid var(--u-studio-line)}
+.seg button{min-height:44px;border:0;border-radius:calc(var(--u-r-tile) - 6px);background:transparent;color:var(--u-mute);font:500 15px var(--u-ui);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--u-accent);color:var(--u-on-accent);font-weight:600}
+.list{display:flex;flex-direction:column;border-radius:var(--u-r-tile);background:var(--u-studio-card);border:1px solid var(--u-studio-line);padding:0 16px}
+.item{display:flex;align-items:center;gap:14px;min-height:80px;padding:12px 0;border:0;background:transparent;color:var(--u-ink);text-align:left;cursor:pointer;width:100%;text-decoration:none}
+.item + .item{border-top:1px solid var(--u-studio-line)}
+.av{width:48px;height:48px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:var(--u-accent-soft);color:var(--u-accent);font:600 18px var(--u-ui)}
+.text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.name{display:flex;align-items:center;gap:8px;font:600 17px var(--u-ui)}
+.name > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{flex-shrink:0;padding:2px 8px;border-radius:var(--u-r-pill);background:var(--u-accent-soft);color:var(--u-accent);font:600 12px/18px var(--u-ui)}
+.last{font:400 15px/1.35 var(--u-ui);color:var(--u-mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.unread .last{color:var(--u-ink)}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;align-self:stretch;justify-content:center}
+.when{font:400 13px var(--u-ui);color:var(--u-mute);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--u-accent)}
+.empty{color:var(--u-mute);font:400 15px/1.5 var(--u-ui);padding:20px 0;text-align:center}
+/* thread */
+.thread{display:flex;flex-direction:column;gap:8px;flex:1}
+.day{align-self:center;font:500 12px var(--u-ui);color:var(--u-mute);padding:8px 0 2px}
+.bub{max-width:82%;border-radius:var(--u-r-tile);padding:9px 13px;font:400 15px/1.45 var(--u-ui);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:6px}
+.them{align-self:flex-start;background:var(--u-studio-card);border:1px solid var(--u-studio-line);color:var(--u-ink);border-bottom-left-radius:6px}
+.me{align-self:flex-end;background:var(--u-cta);color:var(--u-on-accent);border-bottom-right-radius:6px}
+.me :global(.chat-download){color:var(--u-on-accent)}
+.bub img{border-radius:12px;max-width:min(240px,100%);display:block}
+.bub time{align-self:flex-end;font:400 11px var(--u-ui);opacity:.7}
+.compose{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:8px;padding:6px;border-radius:var(--u-r-pill);background:var(--u-studio-card);border:1px solid var(--u-studio-line)}
+.compose input[type="text"]{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--u-ink);font:400 16px var(--u-ui);padding:0 6px;outline:none}
+.compose input[type="text"]::placeholder{color:var(--u-mute)}
+.compose :global(.ic){flex-shrink:0}
+.send{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;flex-shrink:0}
+.draft{display:flex;align-items:center;gap:10px;font:400 14px var(--u-ui);color:var(--u-mute)}
+.draft img{width:48px;height:48px;border-radius:10px;object-fit:cover}
+.draft span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.error{color:var(--u-accent);font:500 14px var(--u-ui)}
+.reviewsLink{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-radius:var(--u-r-tile);background:var(--u-studio-card);border:1px solid var(--u-studio-line);color:var(--u-ink);font:500 15px var(--u-ui);cursor:pointer;width:100%}
+@media (min-width:820px){
+  .compose{bottom:16px}
+}

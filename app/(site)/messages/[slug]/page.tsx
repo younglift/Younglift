@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { chatSuggestions } from '@/lib/chatSuggestions';
-import { getChatOwner, getMaker, getMessages, getProduct, isActive, markThreadRead, replyLine, sendMessage, uploadImage } from '@/lib/data';
+import { chatClosedReason, getChatOwner, getMaker, getMessages, getProduct, isActive, liveChat, markThreadRead, replyLine, sendMessage, uploadImage } from '@/lib/data';
 import { clock, formatEUR, shortDate } from '@/lib/format';
 import { useData } from '@/lib/useData';
 import { BackButton } from '@/components/u/Bits';
@@ -40,11 +40,12 @@ function Chat({ slug }: { slug: string }) {
     const messages = await getMessages(maker.id);
     const id = pieceId ?? messages.find(y => y.productId)?.productId;
     const piece = id ? (await getProduct(id))?.product : undefined;
-    return { maker, messages, piece };
+    return { maker, messages, piece, closed: await chatClosedReason(maker.id) };
   }, [slug, pieceId]);
   const m = thread?.maker;
   const msgs = thread?.messages;
   const piece = thread?.piece;
+  const closed = thread?.closed;
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<{ file: File; preview?: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -71,6 +72,12 @@ function Chat({ slug }: { slug: string }) {
     setSending(true);
     setError('');
     try {
+      if (liveChat) {
+        // Live site: the file goes straight to the thread's private folder (never to the public photo bucket).
+        await sendMessage(m.id, body, msgs.length ? undefined : piece?.id, undefined, undefined, owner, attachment ?? undefined);
+        if (!question) { setText(''); setDraft(null); }
+        return;
+      }
       let document;
       if (attachment && !draft?.preview) {
         try { document = { fileName: attachment.name, fileUrl: await readDocument(attachment) }; }
@@ -89,6 +96,7 @@ function Chat({ slug }: { slug: string }) {
     } catch (err) {
       setError(err instanceof DOMException && err.name === 'QuotaExceededError'
         ? 'Browser storage is full. Free up space or choose a smaller file.'
+        : liveChat && err instanceof Error && /shop|wait a minute|upload|sign in/i.test(err.message) ? err.message
         : 'Message could not be sent. Try again.');
     } finally {
       setSending(false);
@@ -122,20 +130,26 @@ function Chat({ slug }: { slug: string }) {
                 return (
                   <div key={x.id} style={{ display: 'contents' }}>
                     {show ? <span className={`m ${s.day}`}>{today ? 'Today' : day}</span> : null}
-                    <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt="Photo you sent" /> : null}{x.fileUrl && <ChatDocument message={x} />}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
+                    <div className={`${s.b} ${x.fromMe ? s.mine : `gs ${s.theirs}`}`}>{x.imageUrl ? <Img src={x.imageUrl} alt={x.fromMe ? "Photo you sent" : `Photo from ${m.name}`} /> : null}{x.fileUrl && <ChatDocument message={x} />}{x.text ? <span>{x.text}</span> : null}{x.listingId ? <Listing id={x.listingId} /> : null}<time>{clock(x.at)}</time></div>
                   </div>
                 );
               })}
             </div>
           </div>
-          {questions.length > 0 && (
+          {closed ? (
+            <div className={`g ${s.compose}`} role="note" style={{ padding: '12px 16px' }}>
+              <span className="m t-small">{closed === 'own' ? 'This is your shop. Buyers’ messages arrive in Studio.' : `${m.name}’s is an example shop, so messages are off. Real makers answer here.`}</span>
+              {closed === 'own' ? <Link href="/studio/messages" className="sec gs" style={{ marginLeft: 'auto' }}>Studio</Link> : null}
+            </div>
+          ) : null}
+          {!closed && questions.length > 0 && (
             <div className={s.quick}>
               {questions.map(q => (
                 <button key={q} type="button" className="gs" disabled={sending || !!draft} onClick={() => send(q)}>{q}</button>
               ))}
             </div>
           )}
-          {draft && (
+          {!closed && draft && (
             <div className={s.attachment}>
               {draft.preview && error !== PHOTO_ERROR && (
                 <Img key={draft.preview} className={s.preview} src={draft.preview} alt="Photo preview" onError={() => setError(PHOTO_ERROR)} />
@@ -145,7 +159,7 @@ function Chat({ slug }: { slug: string }) {
             </div>
           )}
           {error && <div role="alert" className={s.attachment}>{error}</div>}
-          <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(); }}>
+          {!closed && <form className={`g ${s.compose}`} onSubmit={(e) => { e.preventDefault(); send(); }}>
             <button type="button" className="ic" aria-label={draft ? 'Replace attachment' : 'Add a photo or file'} title="Photo, PDF or text file" disabled={sending} onClick={() => file.current?.click()}><Plus size={20} /></button>
             <input ref={file} type="file" accept={CHAT_ACCEPT} hidden disabled={sending} onChange={(e) => {
               const selected = e.currentTarget.files?.[0];
@@ -156,9 +170,9 @@ function Chat({ slug }: { slug: string }) {
               }
               e.currentTarget.value = '';
             }} />
-            <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} value={text} disabled={sending} onChange={(e) => setText(e.target.value)} />
+            <input aria-label={`Message ${m.name}`} placeholder={`Message ${m.name}`} maxLength={4000} value={text} disabled={sending} onChange={(e) => setText(e.target.value)} />
             <button type="submit" aria-label="Send" className={`cta ${s.send}`} disabled={sending || (!text.trim() && !draft)}><Send /></button>
-          </form>
+          </form>}
         </div>
       </div>
     </>

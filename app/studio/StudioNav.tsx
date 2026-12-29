@@ -27,7 +27,7 @@ export default function StudioNav() {
   const desktop = useIsDesktop();
   if (!me || desktop === undefined) return null;
   const toDo = (orders ?? []).filter((o) => o.status === 'paid' || o.status === 'packing').length;
-  const unread = (reqs ?? []).filter((r) => r.status === 'sent').length + (threads ?? []).filter((t) => t.waiting).length;
+  const unread = (reqs ?? []).filter((r) => r.status === 'sent').length + (threads ?? []).filter((t) => t.unread).length;
   const items: { href: string; label: string; icon: IconName; n?: number }[] = [
     { href: '/studio', label: 'Home', icon: 'home' },
     { href: '/studio/orders', label: 'Orders', icon: 'box', n: toDo },
